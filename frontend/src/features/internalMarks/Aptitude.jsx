@@ -8,11 +8,11 @@ const S = {
   group:   { display:"flex", flexDirection:"column", gap:4, marginBottom:10 },
   label:   { display:"block", fontSize:11, fontWeight:600, color:"var(--muted)", textTransform:"uppercase", letterSpacing:"0.5px", lineHeight:1.2 },
   input:   { display:"block", width:"100%", boxSizing:"border-box", padding:"10px 12px", borderRadius:8, border:"1px solid var(--border)", background:"var(--bg)", color:"var(--text)", fontSize:14, fontFamily:"var(--font-sans)", outline:"none", WebkitTextFillColor:"var(--text)", transition:"border-color 0.15s" },
-  hint:      { fontSize:11, color:"var(--text-tertiary)", marginTop:2 },
+  hint:      { fontSize:11, color:"var(--muted)", marginTop:2 },
   errorHint: { fontSize:11, color:"var(--danger)", marginTop:2, fontWeight:600 },
   bottomBar: { display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:20, gridColumn:"1 / -1" },
   btnReset:  { background:"var(--surface-3)", color:"var(--text)", border:"1px solid var(--border)", borderRadius:8, padding:"10px 20px", fontWeight:600, fontFamily:"var(--font-sans)", cursor:"pointer" },
-  btnCalc:   { background:"var(--primary)", color:"var(--on-primary)", border:"none", borderRadius:8, padding:"10px 20px", fontWeight:600, fontFamily:"var(--font-sans)", cursor:"pointer" },
+  btnCalc:   { background:"var(--ink)", color:"var(--paper)", border:"none", borderRadius:8, padding:"10px 20px", fontWeight:600, fontFamily:"var(--font-sans)", cursor:"pointer" },
   small:     { fontSize:13, color:"var(--muted)" },
   highlight: { fontWeight:600, fontSize:17, color:"var(--text)" },
   progress:  { height:8, background:"var(--bg)", borderRadius:8, marginTop:12, overflow:"hidden" },
@@ -157,7 +157,7 @@ function AptitudeFirstYear() {
         )}
       </div>
 
-      <div style={S.bottomBar}>
+      <div className="internal-actions" style={S.bottomBar}>
         <button style={S.btnReset} onClick={reset}>Reset</button>
         <button style={S.btnCalc}  onClick={calculate}>Calculate Aptitude</button>
       </div>
@@ -228,7 +228,7 @@ function AptitudeSenior() {
         )}
       </div>
 
-      <div style={S.bottomBar}>
+      <div className="internal-actions" style={S.bottomBar}>
         <button style={S.btnReset} onClick={reset}>Reset</button>
         <button style={S.btnCalc}  onClick={calculate}>Calculate Aptitude</button>
       </div>

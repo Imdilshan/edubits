@@ -310,7 +310,7 @@ export default function SubjectPage() {
       </header>
 
 
-      <div className="resources-tabs" role="tablist">
+      <div className="resources-tabs" role="tablist" aria-label="Study materials">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -332,7 +332,7 @@ export default function SubjectPage() {
       </div>
 
       <PdfViewer
-        key={`${viewer.open}-${viewer.url}`}
+        key={String(viewer.open)}
         isOpen={viewer.open}
         onClose={closeViewer}
         url={viewer.url}

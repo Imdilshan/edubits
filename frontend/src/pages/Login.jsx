@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { useAuth } from "../context/authValue";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useToast } from "../context/toastValue";
 import { Loader, ArrowRight } from "lucide-react";
 import { GoogleIcon, GitHubIcon } from "../features/homepage/BrandIcons";
 import { API_URL } from "../config/api";
+import AuthIntro from "./AuthIntro";
 import "./login.css";
 
-const handleOAuthLogin = (provider) => {
+const handleOAuthLogin = (provider, destination) => {
+  sessionStorage.setItem("edubits:after-oauth", destination);
   window.location.href = `${API_URL}/auth/${provider}`;
 };
 
 export default function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const destination = ["/sgpa", "/internal", "/quizzes"].includes(state?.from) ? state.from : "/resources";
   const { login } = useAuth();
   const { showToast } = useToast();
 
@@ -45,7 +49,7 @@ export default function Login() {
       }
 
       login(data);
-      navigate("/resources");
+      navigate(destination);
     } catch {
       showToast("Could not reach the server. Is it running?", "error");
     } finally {
@@ -55,41 +59,26 @@ export default function Login() {
 
   return (
     <div className="auth-page">
-      <section className="auth-left" aria-label="Edubits resources">
-        <Link to="/" className="auth-left-brand">
-          <img src="/images/favicon.png" alt="Edubits logo" width="40" height="40" className="auth-logo" />
-          <span>Edubits</span>
-        </Link>
-
-        <div className="auth-left-copy">
-          <h2>Let's make Engineering <span>easier.</span></h2>
-          <p>Get PYQs, Notes, Playlists, Sgpa Calculator &amp; more...</p>
-        </div>
-
-        <figure className="auth-resource-preview">
-          <img src="/images/homepage/Resources.png" alt="Preview of Edubits study resources organized by year" />
-        </figure>
-      </section>
-
+      <AuthIntro />
       <div className="auth-right">
         <div className="auth-form-wrap">
           <div className="auth-form-header">
             <h1>Welcome back</h1>
-            <p>Log in to continue your learning journey</p>
+            <p>Log in to continue studying.</p>
           </div>
 
           <div className="auth-oauth-buttons">
             <button
               type="button"
               className="btn btn-secondary auth-oauth-btn auth-oauth-btn--google"
-              onClick={() => handleOAuthLogin("google")}
+              onClick={() => handleOAuthLogin("google", destination)}
             >
               <GoogleIcon /> Continue with Google
             </button>
             <button
               type="button"
               className="btn btn-secondary auth-oauth-btn auth-oauth-btn--github"
-              onClick={() => handleOAuthLogin("github")}
+              onClick={() => handleOAuthLogin("github", destination)}
             >
               <GitHubIcon /> Continue with GitHub
             </button>
@@ -101,23 +90,25 @@ export default function Login() {
             <div className="input-group">
               <input
                 type="email"
+                id="auth-email" name="email" autoComplete="username"
                 placeholder=" "
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
-              <label>Email</label>
+              <label htmlFor="auth-email">Email</label>
             </div>
 
             <div className="input-group">
               <input
                 type="password"
+                id="auth-password" name="password" autoComplete="current-password"
                 placeholder=" "
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              <label>Password</label>
+              <label htmlFor="auth-password">Password</label>
             </div>
 
             <button type="submit" className="btn btn-primary auth-submit-btn" disabled={loading}>
@@ -134,7 +125,7 @@ export default function Login() {
 
           <p className="auth-footer">
             New to Edubits?
-            <Link to="/register">
+            <Link to="/register" state={state}>
               Create account <ArrowRight size={14} />
             </Link>
           </p>

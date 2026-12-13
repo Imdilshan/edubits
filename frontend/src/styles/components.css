@@ -1,167 +1,146 @@
-/* ============================================================================
-   Edubits v2.0 — Design System Components
-   Based on Design.md specifications
-   ============================================================================ */
-
-/* ----------------------------------------------------------------------------
-   BUTTONS
-   ---------------------------------------------------------------------------- */
-
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-xs);
   font-size: var(--text-button);
   font-weight: 500;
   line-height: 1.2;
-  border-radius: var(--radius-md);
-  padding: 8px 14px;
-  min-height: 40px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm) var(--space-lg);
+  min-height: 44px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
-  border: 1px solid transparent;
-  text-decoration: none;
+  transition: transform 150ms, background-color 150ms, color 150ms, opacity 150ms;
+  border: 2px solid transparent;
   white-space: nowrap;
 }
 
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none !important;
+.btn:hover:not(:disabled) {
+  transform: scale(1.02);
 }
 
 .btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* Primary: accent fill, used for primary CTA */
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn-primary {
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--primary);
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+  box-shadow: var(--shadow-lg);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  border-color: var(--primary-hover);
-}
-
-/* Secondary: surface fill, border */
 .btn-secondary {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
+  background: var(--subtle);
+  color: inherit;
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: var(--surface-2);
-  border-color: var(--border-strong);
+.btn-bordered {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
-/* Tertiary: no fill, text only */
+.btn-bordered:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
 .btn-tertiary {
   background: transparent;
-  color: var(--text);
-  border-color: transparent;
-  padding: 8px 10px;
+  color: inherit;
+  padding: var(--space-xs) var(--space-sm);
 }
 
 .btn-tertiary:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
-/* Inverse: for dark-on-light or light-on-dark contexts */
 .btn-inverse {
-  background: var(--inverse-bg);
-  color: var(--inverse-text);
-  border-color: var(--inverse-bg);
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
 }
 
-.btn-inverse:hover:not(:disabled) {
-  background: var(--surface);
-  border-color: var(--surface);
-}
-
-/* Danger */
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--paper);
   border-color: var(--danger);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #cf222e;
-  border-color: #cf222e;
+  opacity: 0.9;
 }
 
-/* Pill variant (never use on buttons per Design.md - but available for tabs) */
 .btn-pill {
   border-radius: var(--radius-pill);
 }
 
-/* Button sizes */
 .btn-sm {
-  padding: 6px 10px;
+  padding: var(--space-xs) var(--space-md);
   font-size: var(--text-caption);
   min-height: 36px;
 }
 
 .btn-lg {
-  padding: 10px 20px;
-  font-size: var(--text-body);
-  min-height: 48px;
+  padding: var(--space-md) var(--space-lg);
+  font-size: var(--text-button);
+  min-height: 52px;
 }
-
-/* ----------------------------------------------------------------------------
-   CARDS
-   ---------------------------------------------------------------------------- */
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg); /* 24px */
-  transition: border-color 0.15s, background 0.15s;
+  border: 1px solid var(--subtle);
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  transition: border-color 200ms, box-shadow 200ms;
 }
 
 .card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-2);
+  border-color: var(--coral);
+  box-shadow: var(--shadow-sm);
 }
 
-/* Mini card (16px padding) for calculators */
 .card-mini {
-  padding: var(--space-md); /* 16px */
+  padding: var(--space-md);
 }
 
-/* Large panel (for PDF viewer, admin dashboard) */
 .card-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
   padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
 }
 
-/* Photo card (QuizEngine) - image on top, no gradient overlay */
+.card-panel:hover {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
 .card-photo {
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
-  transition: border-color 0.15s, transform 0.2s, box-shadow 0.2s;
+  transition: opacity 150ms;
 }
 
 .card-photo:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  opacity: 0.9;
 }
 
 .card-photo-image {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1.85 / 1;
   overflow: hidden;
   background: var(--surface-2);
 }
@@ -170,7 +149,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
+  transition: transform 100ms;
 }
 
 .card-photo:hover .card-photo-image img {
@@ -185,10 +164,6 @@
   flex: 1;
 }
 
-/* ----------------------------------------------------------------------------
-   INPUTS & FORM ELEMENTS
-   ---------------------------------------------------------------------------- */
-
 .form-group {
   display: flex;
   flex-direction: column;
@@ -197,9 +172,8 @@
 
 .form-label {
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
-  letter-spacing: 0.5px;
 }
 
 .form-input,
@@ -208,7 +182,7 @@
   font-size: var(--text-body);
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   min-height: 44px;
@@ -220,8 +194,8 @@
 .form-select:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: var(--primary-focus);
-  box-shadow: 0 0 0 2px rgba(94, 106, 210, 0.25);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--coral) 30%, transparent);
 }
 
 .form-select {
@@ -237,63 +211,55 @@
   resize: vertical;
 }
 
-/* ----------------------------------------------------------------------------
-   PILL TABS (Resources tabs, QuizEngine mode toggle)
-   ---------------------------------------------------------------------------- */
-
 .pill-tabs {
   display: flex;
   gap: var(--space-xs);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--subtle);
   border-radius: var(--radius-pill);
   padding: var(--space-xxs);
+  box-shadow: var(--shadow-sm);
 }
 
 .pill-tab {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xxs);
-  padding: 6px 14px;
+  padding: 6px 20px;
   font-size: var(--text-body-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
   background: transparent;
   border: none;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background-color 200ms, color 200ms;
   min-height: 36px;
   white-space: nowrap;
 }
 
 .pill-tab:hover {
   color: var(--text);
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .pill-tab.active {
-  background: var(--surface-2);
   color: var(--text);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 
 .pill-tab svg {
   flex-shrink: 0;
 }
 
-/* ----------------------------------------------------------------------------
-   STATUS BADGES
-   ---------------------------------------------------------------------------- */
-
 .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: var(--surface-2);
+  background: var(--subtle);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -311,36 +277,28 @@
 }
 
 .status-badge.viva {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--coral);
+  color: var(--on-coral);
 }
 
 .status-badge.nptel {
   background: var(--success);
-  color: #fff;
+  color: var(--paper);
 }
 
-/* ----------------------------------------------------------------------------
-   TOPOGRAPHY UTILITIES
-   ---------------------------------------------------------------------------- */
-
-.text-display-xl { font-size: var(--text-display-xl); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
-.text-display-lg { font-size: var(--text-display-lg); font-weight: 600; line-height: 1.10; letter-spacing: -0.018em; }
-.text-display-md { font-size: var(--text-display-md); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
-.text-headline { font-size: var(--text-headline); font-weight: 600; line-height: 1.20; letter-spacing: -0.006em; }
-.text-card-title { font-size: var(--text-card-title); font-weight: 500; line-height: 1.25; letter-spacing: -0.004em; }
-.text-subhead { font-size: var(--text-subhead); font-weight: 400; line-height: 1.40; letter-spacing: -0.002em; }
-.text-body-lg { font-size: var(--text-body-lg); font-weight: 400; line-height: 1.50; letter-spacing: -0.001em; }
-.text-body { font-size: var(--text-body); font-weight: 400; line-height: 1.50; letter-spacing: -0.0005em; }
-.text-body-sm { font-size: var(--text-body-sm); font-weight: 400; line-height: 1.50; }
-.text-caption { font-size: var(--text-caption); font-weight: 400; line-height: 1.40; }
+.text-display-xl { font-size: var(--text-display-xl); font-weight: 700; line-height: 1.05; }
+.text-display-lg { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.10; }
+.text-display-md { font-size: var(--text-display-md); font-weight: 700; line-height: 1.15; }
+.text-headline { font-size: var(--text-headline); font-weight: 700; line-height: 1.20; }
+.text-card-title { font-size: var(--text-card-title); font-weight: 700; line-height: 1.25; }
+.text-subhead { font-size: var(--text-subhead); font-weight: 500; line-height: 1.40; }
+.text-body-lg { font-size: var(--text-body-lg); font-weight: 500; line-height: 1.50; }
+.text-body { font-size: var(--text-body); font-weight: 500; line-height: 1.50; }
+.text-body-sm { font-size: var(--text-body-sm); font-weight: 500; line-height: 1.50; }
+.text-caption { font-size: var(--text-caption); font-weight: 500; line-height: 1.40; }
 .text-button { font-size: var(--text-button); font-weight: 500; line-height: 1.20; }
-.text-eyebrow { font-size: var(--text-eyebrow); font-weight: 500; line-height: 1.30; letter-spacing: 0.004em; text-transform: uppercase; }
+.text-eyebrow { font-size: var(--text-eyebrow); font-weight: 600; line-height: 1.30; letter-spacing: 0.04em; text-transform: uppercase; }
 .text-mono { font-size: var(--text-mono); font-family: var(--font-mono); font-weight: 400; line-height: 1.50; }
-
-/* ----------------------------------------------------------------------------
-   SPACING UTILITIES
-   ---------------------------------------------------------------------------- */
 
 .space-xxs { gap: var(--space-xxs); }
 .space-xs { gap: var(--space-xs); }
@@ -364,14 +322,10 @@
 .m-lg { margin: var(--space-lg); }
 .m-xl { margin: var(--space-xl); }
 
-/* ----------------------------------------------------------------------------
-   LAYOUT UTILITIES
-   ---------------------------------------------------------------------------- */
-
 .container {
-  max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
-  padding: 0 var(--space-lg);
+  padding-inline: var(--space-md);
 }
 
 .flex { display: flex; }
@@ -384,24 +338,27 @@
 .gap-md { gap: var(--space-md); }
 .gap-lg { gap: var(--space-lg); }
 
-/* ----------------------------------------------------------------------------
-   ELEVATION / SURFACES
-   ---------------------------------------------------------------------------- */
-
 .surface-0 { background: transparent; border: none; }
 .surface-1 { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .surface-2 { background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); }
 .surface-3 { background: var(--surface-3); border-radius: var(--radius-lg); }
 
-/* Focus ring */
 .focus-ring:focus {
   outline: none;
   box-shadow: 0 0 0 2px var(--primary-focus);
 }
 
-/* ----------------------------------------------------------------------------
-   RESPONSIVE
-   ---------------------------------------------------------------------------- */
+@media (min-width: 640px) {
+  .container { padding-inline: var(--space-lg); }
+}
+
+@media (min-width: 1024px) {
+  .container { max-width: 1024px; }
+}
+
+@media (min-width: 1280px) {
+  .container { max-width: 1280px; padding-inline: var(--space-xl); }
+}
 
 @media (max-width: 1440px) {
   .text-display-xl { font-size: 72px; }

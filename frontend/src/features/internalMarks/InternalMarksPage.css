@@ -128,7 +128,7 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--surface-3);
-  color: var(--primary-hover);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -235,8 +235,7 @@
   }
 
   .internal-tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap;
   }
 
   .internal-tabs .pill-tab {
@@ -261,21 +260,6 @@
 
 /* Shared Edubits calculator treatment used by the CGPA page. */
 .internal-container {
-  --primary: #78c99a;
-  --primary-hover: #91d9ad;
-  --primary-focus: #78c99a;
-  --on-primary: #102117;
-  --success: #78c99a;
-  --warning: #e9a66b;
-  --bg: #0b0d0c;
-  --surface: #121513;
-  --surface-2: #181c19;
-  --surface-3: #202621;
-  --border: #292f2a;
-  --border-strong: #3a443d;
-  --text: #f3f5f2;
-  --text-secondary: #c4cbc4;
-  --muted: #a0a8a0;
   width: min(100% - 40px, 1040px);
   margin: 0 auto;
   padding: var(--space-xl) 0 var(--space-xxl);
@@ -291,11 +275,13 @@
 }
 
 .internal-title {
-  font-size: var(--text-headline);
-  letter-spacing: -0.02em;
+  font: var(--page-heading);
+  text-wrap: balance;
+  letter-spacing: normal;
 }
 
 .internal-title svg {
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
   padding: 11px;
@@ -334,13 +320,13 @@
 
 .internal-program-selector .pill-tab,
 .internal-year-selector .pill-tab {
-  min-height: 36px;
+  min-height: 44px;
   padding: 7px 12px;
   font-size: var(--text-body-sm);
 }
 
 .internal-container .pill-tab {
-  min-height: 36px;
+  min-height: 44px;
   gap: 6px;
   padding: 7px 12px;
   font-size: var(--text-body-sm);
@@ -352,9 +338,9 @@
 }
 
 .internal-container .pill-tab.active {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
-  color: var(--text);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .internal-tabs {
@@ -410,20 +396,20 @@
 }
 
 .internal-hybrid-worksheet-item label {
-  white-space: nowrap;
-  font-size: 10px !important;
+  white-space: normal;
+  font-size: .75rem !important;
   letter-spacing: 0.2px !important;
 }
 
 .internal-calc-grid input {
   background: var(--surface) !important;
-  border-color: var(--border) !important;
+  font-variant-numeric: tabular-nums;
   border-radius: var(--radius-md) !important;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .internal-calc-grid input:focus {
-  border-color: var(--primary-focus) !important;
+
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
@@ -432,8 +418,14 @@
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.internal-calc-grid button:last-child:not(:disabled):hover {
-  background: var(--primary-hover) !important;
+.internal-actions { flex-wrap: wrap; gap: .75rem; }
+.internal-actions button:hover { filter: brightness(.93); }
+.internal-calc-section { min-width: 0; overflow-wrap: anywhere; }
+.internal-calc-grid label { color: var(--text-secondary) !important; }
+.internal-tabs .pill-tab { white-space: normal; }
+@media (max-width: 680px) {
+  .internal-actions button { flex: 1 1 100%; }
+  .internal-calc-grid input { font-size: 1rem !important; }
 }
 
 @media (max-width: 680px) {
@@ -442,7 +434,7 @@
     padding-top: var(--space-lg);
   }
 
-  .internal-title { font-size: 23px; }
+
   .internal-title svg { width: 40px; height: 40px; }
   .internal-subtitle { margin-left: 48px; }
   .internal-card { padding: var(--space-md); }

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import api from "../utils/api";
 import { Trophy } from "lucide-react";
-import "../styles/global.css";
-import "../styles/quizEngine.css";
+import "../styles/quizShell.css";
 
 export default function LeaderboardPage() {
   const [summary, setSummary] = useState(null);
@@ -15,7 +14,7 @@ export default function LeaderboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="spinner" />;
+  if (loading) return <div className="quiz-loading" role="status">Loading…</div>;
 
   return (
     <div className="quiz-shell fade-in" style={{ maxWidth: 760 }}>
@@ -39,7 +38,7 @@ export default function LeaderboardPage() {
             { label: "Participants", value: summary.participantCount ?? 0 },
           ].map(({ label, value }) => (
             <div key={label} className="card" style={{ textAlign: "center", padding: "1.5rem 1rem" }}>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: "1.75rem", fontWeight: 700, color: "var(--accent)" }}>{value}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: "1.75rem", fontWeight: 700, color: "var(--accent-text)" }}>{value}</div>
               <div style={{ color: "var(--text-2)", fontSize: "0.82rem" }}>{label}</div>
             </div>
           ))}

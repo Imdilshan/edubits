@@ -11,8 +11,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import "../styles/global.css";
-import "../styles/quizEngine.css";
+import "../styles/quizShell.css";
 import "./ResultsPage.css";
 
 const LETTERS = ["A", "B", "C", "D", "E"];

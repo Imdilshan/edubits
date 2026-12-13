@@ -1,48 +1,41 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL } from "../../config/api";
-import { ChevronRight, Sparkles, BookOpen, Zap, Calculator, CheckSquare, Target } from "lucide-react";
+import { ChevronRight, Sparkles, BookOpen, Zap, Calculator, Target } from "lucide-react";
 import "./OnboardingModal.css";
 
 const STEPS = [
   {
     id: "welcome",
     title: "Welcome to Edubits!",
-    subtitle: "Your all-in-one academic toolkit for CU engineering",
+    subtitle: "Take a quick tour of your study tools.",
     illustration: <Sparkles size={64} className="onboarding-icon" />,
     cta: "Get Started",
   },
   {
     id: "resources",
-    title: "Exam Prep Resources",
-    subtitle: "PYQs with solutions, playlists & notes — all in one place",
+    title: "Study resources",
+    subtitle: "Find past papers, solutions, notes and playlists by subject.",
     illustration: <BookOpen size={64} className="onboarding-icon" />,
     cta: "Next",
   },
   {
     id: "quiz",
     title: "QuizEngine",
-    subtitle: "Viva & NPTEL prep with timed MCQs and progress tracking",
+    subtitle: "Practise timed questions by topic and review your answers.",
     illustration: <Zap size={64} className="onboarding-icon" />,
     cta: "Next",
   },
   {
     id: "calculators",
     title: "Grade Calculators",
-    subtitle: "SGPA, CGPA & Internal Marks calculators with Qualified grade support",
+    subtitle: "Calculate your SGPA, CGPA and internal marks.",
     illustration: <Calculator size={64} className="onboarding-icon" />,
-    cta: "Next",
-  },
-  {
-    id: "tasks",
-    title: "Task Tracker",
-    subtitle: "Deadline-first task management with Kanban view",
-    illustration: <CheckSquare size={64} className="onboarding-icon" />,
     cta: "Next",
   },
   {
     id: "goals",
     title: "Set Your Target",
-    subtitle: "Use the CGPA simulator to plan your semester goals",
+    subtitle: "See what SGPA you need this semester to reach your target CGPA.",
     illustration: <Target size={64} className="onboarding-icon" />,
     cta: "Enter Edubits",
   },
@@ -55,83 +48,70 @@ export default function OnboardingModal({ isOpen, onClose }) {
 
 function OnboardingFlow({ onClose }) {
   const [currentStep, setCurrentStep] = useState(0);
-  const [animating, setAnimating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    const modal = dialog.current;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
 
   const step = STEPS[currentStep];
   const isLastStep = currentStep === STEPS.length - 1;
 
   const handleNext = async () => {
-    if (animating) return;
-    setAnimating(true);
-    
-    // Small delay for animation
-    await new Promise(r => setTimeout(r, 150));
-    
-    if (isLastStep) {
-      // Mark onboarding as complete
-      try {
-        await fetch(`${API_URL}/auth/onboarding/complete`, {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-      } catch {
-        console.error("Failed to complete onboarding");
-      }
-      onClose();
-    } else {
+    if (saving) return;
+    if (!isLastStep) {
       setCurrentStep((prev) => prev + 1);
+      return;
     }
-    setAnimating(false);
-  };
-
-  const handleSkip = () => {
-    onClose();
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_URL}/auth/onboarding/complete`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) console.error("Failed to complete onboarding");
+    } catch {
+      console.error("Failed to complete onboarding");
+    }
+    onClose(false);
   };
 
   return (
-    <div className="onboarding-overlay" onClick={handleSkip}>
-      <div className="onboarding-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="onboarding-skip" onClick={handleSkip}>
-          Skip
-        </button>
-
-        <div className="onboarding-progress">
-          {STEPS.map((_, i) => (
-            <div
-              key={i}
-              className={`onboarding-step-dot ${i <= currentStep ? "completed" : ""} ${i === currentStep ? "active" : ""}`}
-            />
+    <dialog
+      ref={dialog}
+      className="onboarding-modal"
+      aria-labelledby="tour-title"
+      onCancel={() => onClose(false)}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose(false);
+      }}
+    >
+      <div className="onboarding-panel">
+        <header>
+          <span>Step {currentStep + 1} of {STEPS.length}</span>
+          <button type="button" onClick={() => onClose(false)}>Skip</button>
+        </header>
+        <div className="onboarding-progress" aria-hidden="true">
+          {STEPS.map(({ id }, index) => (
+            <span key={id} className={index <= currentStep ? "completed" : ""} />
           ))}
         </div>
-
-        <div className="onboarding-content">
-          <div
-            className={`onboarding-illustration ${animating ? "animating" : ""}`}
-            style={{ animationDelay: "0ms" }}
-          >
+        <div aria-live="polite" aria-atomic="true">
+          <div className="onboarding-illustration" key={step.id} aria-hidden="true">
             {step.illustration}
           </div>
-
-          <div className="onboarding-text" style={{ animationDelay: "100ms" }}>
-            <h2>{step.title}</h2>
-            <p>{step.subtitle}</p>
-          </div>
+          <h2 id="tour-title">{step.title}</h2>
+          <p>{step.subtitle}</p>
         </div>
-
-        <div className="onboarding-actions">
-          <button
-            className="btn btn-primary"
-            onClick={handleNext}
-            disabled={animating}
-          >
-            {step.cta}
-            {!isLastStep && <ChevronRight size={18} />}
-          </button>
-        </div>
+        <button type="button" className="btn btn-primary" onClick={handleNext} disabled={saving}>
+          {saving ? "Saving…" : step.cta}
+          {!isLastStep && <ChevronRight size={18} />}
+        </button>
       </div>
-    </div>
+    </dialog>
   );
 }

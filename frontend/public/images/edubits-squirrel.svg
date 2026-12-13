@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#F76F53">
+  <title>Edubits squirrel eating an acorn</title>
+  <!-- Redrawn from the public-domain silhouette at https://openclipart.org/detail/319291/squirrel -->
+  <path d="M51 7C23 3 1 24 1 51a45 45 0 1 0 88-13C91 70 71 88 46 88 24 88 8 71 8 50 8 28 25 10 51 7Z"/>
+  <path d="M67 67C78 66 84 57 85 44c1-13 1-20 6-20 4 0 5 5 2 10C106 22 98 4 81 4 60 4 52 23 61 41c3 6 7 10 7 17C73 36 63 11 88 12 66 16 80 46 67 67Z"/>
+  <path fill-rule="evenodd" d="M21 52c-6-3-6-7-2-12 3-4 5-5 5-10l1-9c5 3 8 7 9 12l3-11c5 4 7 9 6 15 12-2 23 8 23 21 0 8-3 13-10 16l-2 5H42c0-4 4-5 7-6-1-4-1-8 5-13-7 1-9 9-15 9H24c-5 0-8-2-9-6 10 3 23-1 24-10-4 5-7 6-10 6 0-3-2-6-5-7 11 1 18-3 15-11 0 8-7 9-18 11Zm4-5c5 1 10-3 8-7-2-3-8-1-8 7Z"/>
+  <path d="M35 68h8l-6 10H25c0-3 3-4 8-6ZM12 56q0-4 5-4l1-2 2 1v2q5 1 5 5Zm1 2 10 2q-2 4-7 3-3-2-3-5Z"/>
+</svg>

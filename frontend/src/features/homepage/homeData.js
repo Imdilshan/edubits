@@ -1,4 +1,4 @@
-import { Layers, BrainCircuit, GraduationCap, ClipboardList, Code } from "lucide-react";
+import { Layers, BrainCircuit, GraduationCap, ClipboardList } from "lucide-react";
 
 export const featuredTools = [
   {
@@ -33,18 +33,28 @@ export const otherTools = [
 export const features = [
   {
     id: "resources",
+    href: "/resources",
     eyebrow: "Resources",
-    title: "PYQs, Notes & Playlists",
     desc: "Previous year papers with and without solutions, plus notes and playlists, sorted by year and subject.",
-    image: "/images/homepage/Pyq.png",
-    alt: "Edubits PYQs page",
   },
   {
     id: "quizzes",
+    href: "/quizzes",
     eyebrow: "QuizEngine",
-    title: "Practice for NPTEL and college viva",
     desc: "Take quizzes by topic, review your results and history, and see where you rank on the leaderboard.",
-    image: "/images/homepage/Quiz.png",
-    alt: "Edubits QuizEngine page",
+  },
+  {
+    id: "sgpa",
+    eyebrow: "SGPA Calculator",
+    desc: "Enter each subject’s credits and grade to calculate your SGPA.",
+    href: "/sgpa",
+  },
+  {
+    id: "internal",
+    eyebrow: "Internal Marks Calculator",
+    desc: "Choose your course type and enter your assessment scores.",
+    href: "/internal",
   },
 ];
+
+export const communityUrl = "https://chat.whatsapp.com/FuB9zkdRlqbEfnlodUoqZA?mode=gi_t";

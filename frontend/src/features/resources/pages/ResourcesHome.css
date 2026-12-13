@@ -9,39 +9,13 @@
   margin-bottom: 20px;
 }
 
-.res-home-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: 1.9rem;
-  letter-spacing: -0.02em;
-  color: #78c99a;
-}
-
-.res-home-title svg {
-  color: #78c99a;
-  flex-shrink: 0;
-}
-
 .res-home-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  color: #78c99a;
-  background: rgba(120, 201, 154, 0.10);
-  border: 1px solid rgba(120, 201, 154, 0.35);
-}
-
-.res-home-title-text {
-  color: #78c99a;
-  background: none;
-  -webkit-text-fill-color: #78c99a;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--coral) 12%, transparent);
 }
 
 .res-home-grid {
@@ -72,41 +46,16 @@
   gap: 16px;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  border-radius: 8px;
-  background: rgba(239, 68, 68, 0.08);
-  color: #ef4444;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.back-link:hover {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(239, 68, 68, 0.5);
-  color: #f87171;
-}
-
-.back-link svg {
-  color: inherit;
-  flex-shrink: 0;
-}
-
 .res-thumb-sub {
-  font-size: 11px;
+  font-size: .875rem;
   color: var(--muted);
 }
 
 .res-thumb-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 8px;
   text-decoration: none;
   animation: res-fadeUp 0.3s ease both;
@@ -116,7 +65,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -143,7 +92,7 @@
 }
 
 .res-thumb-title {
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--text);
   line-height: 1.4;
@@ -164,4 +113,9 @@
   .res-home { padding: 0 14px 60px; }
   .res-home-grid { gap: 12px; }
   .res-home-grid--subjects { gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .res-thumb-card { animation: none; }
+  .res-thumb-card:hover .res-thumb-img { transform: none; }
 }

@@ -3,7 +3,7 @@ import Select from "react-select";
 import "./sgpa.css";
 import { Trash2, Plus, Save, RotateCcw, X } from "lucide-react";
 
-const clamp = (val, min, max) => Math.min(Math.max(val, min), max);
+import { calculateSemester } from "../../utils/gpa";
 
 const gradeOptions = [
   { value: "qualified", label: "Qualified", points: null, isQualified: true },
@@ -31,23 +31,6 @@ const EXAMPLE_SUBJECTS = [
   { name: "DBMS",            credit: "3", grade: 8 },
   { name: "Computer Networks", credit: "3", grade: 7 },
 ];
-
-function computeSGPA(subjects) {
-  let totalPoints = 0;
-  let totalCredits = 0;
-  subjects.forEach((sub) => {
-    // Skip Qualified grades (they don't affect SGPA)
-    if (sub.grade === "qualified") return;
-    const credit = clamp(Number(sub.credit), 0, 10);
-    const grade = Number(sub.grade);
-    if (!isNaN(credit) && !isNaN(grade) && sub.grade !== "") {
-      totalPoints += credit * grade;
-      totalCredits += credit;
-    }
-  });
-  if (totalCredits === 0) return null;
-  return parseFloat((totalPoints / totalCredits).toFixed(2));
-}
 
 function SGPADisplay({ value }) {
   const displayed = value;
@@ -99,7 +82,7 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
   });
 
   const [saved, setSaved] = useState(false);
-  const liveResult = computeSGPA(subjects);
+  const semester = calculateSemester(subjects);
 
   useEffect(() => {
     try {
@@ -117,19 +100,22 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
 
   const addSubject = () => {
     setIsExample(false);
-    setSubjects((prev) => [...prev, { name: "", credit: "", grade: "8" }]);
+    setSaved(false);
+    setSubjects((prev) => [...prev, { name: "", credit: "", grade: 8 }]);
   };
 
   const deleteSubject = (index) => {
     setSubjects((prev) => {
       const next = prev.filter((_, i) => i !== index);
-      return next.length === 0 ? [{ name: "", credit: "", grade: "8" }] : next;
+      return next.length === 0 ? [{ name: "", credit: "", grade: 8 }] : next;
     });
     setIsExample(false);
+    setSaved(false);
   };
 
   const handleChange = (index, field, value) => {
     setIsExample(false);
+    setSaved(false);
     setSubjects((prev) =>
       prev.map((sub, i) => {
         if (i !== index) return sub;
@@ -144,14 +130,13 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
   };
 
   const saveSemester = () => {
-    if (!liveResult) return;
-    const totalCredits = subjects.reduce((acc, s) => acc + clamp(Number(s.credit), 0, 10), 0);
+    if (!semester) return;
     setSgpaList((prev) => [
       ...prev,
       {
         id: Date.now(),
-        sgpa: liveResult,
-        credits: totalCredits,
+        ...semester,
+        gradedCreditsOnly: true,
         label: `Sem ${sgpaCount + 1}`,
       },
     ]);
@@ -162,6 +147,7 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
   const clearAll = () => {
     setSubjects([{ name: "", credit: "", grade: "" }]);
     setIsExample(false);
+    setSaved(false);
     localStorage.removeItem("subjects");
   };
 
@@ -181,7 +167,8 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
     <div className="sgpa-card card card-panel">
       <div className="card-header">
         <div>
-          <h2 className="text-card-title">Enter your subjects, credits, and grades to calculate SGPA instantly.</h2>
+          <h2 className="text-card-title">Enter your subjects, credits and grades</h2>
+          <p className="text-body-sm">Qualified subjects and rows without a grade are excluded from SGPA and CGPA credits.</p>
         </div>
       </div>
 
@@ -203,11 +190,13 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
         <div className="sgpa-row" key={index}>
           <input
             className="form-input"
+            aria-label={`Subject ${index + 1} name`}
             placeholder="e.g. Data Structures"
             value={sub.name}
             onChange={(e) => handleChange(index, "name", e.target.value)}
           />
           <Select
+            aria-label={`Subject ${index + 1} credits`}
             options={creditOptions}
             value={sub.credit ? { value: sub.credit, label: sub.credit } : null}
             onChange={(selected) =>
@@ -219,8 +208,9 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
             classNamePrefix="react-select"
           />
           <Select
+            aria-label={`Subject ${index + 1} grade`}
             options={gradeOptions}
-            value={gradeOptions.find((opt) => opt.value === sub.grade) || null}
+            value={gradeOptions.find((opt) => String(opt.value) === String(sub.grade)) || null}
             onChange={(selected) =>
               handleChange(index, "grade", selected ? selected.value : "")
             }
@@ -234,7 +224,7 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
             className="btn-icon-delete"
             onClick={() => deleteSubject(index)}
             title="Remove subject"
-            aria-label="Delete subject"
+            aria-label={`Delete subject ${index + 1}`}
           >
             <Trash2 size={16} />
           </button>
@@ -245,7 +235,7 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
         <button className="btn btn-primary" onClick={addSubject}>
           <Plus size={16} /> Add Subject
         </button>
-        <button className="btn btn-save" onClick={saveSemester} disabled={!liveResult}>
+        <button className="btn btn-save" onClick={saveSemester} disabled={!semester}>
           <Save size={16} />
           {saved ? "✓ Saved to CGPA" : "Add to CGPA"}
         </button>
@@ -254,8 +244,8 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
         </button>
       </div>
 
-      {liveResult !== null && (
-        <SGPADisplay value={liveResult} />
+      {semester !== null && (
+        <SGPADisplay value={semester.sgpa} />
       )}
     </div>
   );

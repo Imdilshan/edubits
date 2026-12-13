@@ -1,3 +1,5 @@
+import { Files, Paperclip, FileJson } from "lucide-react";
+import "./adminDashboard.css";
 import { useState, useRef } from "react";
 import {
   uploadResource,
@@ -246,8 +248,8 @@ export default function AdminDashboard() {
         Select the questions PDF first and its solution PDF second. Choose one of the six paper slots; both files will appear together in Resources. If PDFs upload but do not open, enable PDF delivery in Cloudinary Settings → Security.
       </p>
 
-      <label style={styles.label}>Title *</label>
-      <input
+      <label style={styles.label} htmlFor="upload-title">Title *</label>
+      <input id="upload-title"
         style={styles.input}
         type="text"
         placeholder="e.g. MST 1"
@@ -256,8 +258,8 @@ export default function AdminDashboard() {
         required
       />
 
-      <label style={styles.label}>Subject *</label>
-      <select
+      <label style={styles.label} htmlFor="upload-subject">Subject *</label>
+      <select id="upload-subject"
         style={styles.input}
         value={ppSubject}
         onChange={(e) => setPpSubject(e.target.value)}
@@ -270,9 +272,9 @@ export default function AdminDashboard() {
       </select>
 
       <div style={styles.row}>
-        <div style={{ flex: 1 }}>
-          <label style={styles.label}>Year *</label>
-          <select
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+          <label style={styles.label} htmlFor="upload-year">Year *</label>
+          <select id="upload-year"
             style={styles.input}
             value={ppYear}
             onChange={(e) => setPpYear(e.target.value)}
@@ -284,9 +286,9 @@ export default function AdminDashboard() {
             ))}
           </select>
         </div>
-        <div style={{ flex: 1 }}>
-          <label style={styles.label}>Semester</label>
-          <input
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+          <label style={styles.label} htmlFor="upload-semester">Semester</label>
+          <input id="upload-semester"
             style={styles.input}
             type="number"
             min="1" max="8"
@@ -297,8 +299,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <label style={styles.label}>Paper Slot *</label>
-      <select
+      <label style={styles.label} htmlFor="upload-paper-slot">Paper Slot *</label>
+      <select id="upload-paper-slot"
         style={styles.input}
         value={ppPaperTag}
         onChange={(e) => setPpPaperTag(e.target.value)}
@@ -312,8 +314,8 @@ export default function AdminDashboard() {
 
       <div style={styles.fileGroup}>
         <div style={styles.fileInputWrapper}>
-          <label style={styles.label}>Questions PDF *</label>
-          <input
+          <label style={styles.label} htmlFor="upload-questions-pdf">Questions PDF *</label>
+          <input id="upload-questions-pdf"
             ref={fileInputRefs.ppQuestions}
             style={styles.fileInput}
             type="file"
@@ -328,8 +330,8 @@ export default function AdminDashboard() {
           )}
         </div>
         <div style={styles.fileInputWrapper}>
-          <label style={styles.label}>Solution PDF *</label>
-          <input
+          <label style={styles.label} htmlFor="upload-solution-pdf">Solution PDF *</label>
+          <input id="upload-solution-pdf"
             ref={fileInputRefs.ppSolution}
             style={styles.fileInput}
             type="file"
@@ -346,14 +348,14 @@ export default function AdminDashboard() {
       </div>
 
       {status === "uploading" && (
-        <div style={styles.progressTrack}>
-          <div style={{ ...styles.progressFill, width: `${progress}%` }} />
-          <span style={styles.progressLabel}>{progress}%</span>
+        <div className="upload-progress">
+          <progress aria-label="Upload progress" value={progress} max="100" />
+          <span>{progress}%</span>
         </div>
       )}
 
-      {errorMsg && <p style={styles.error}>{errorMsg}</p>}
-      {successMsg && <p style={styles.success}>{successMsg}</p>}
+      {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
+      {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
 
       <div style={styles.actions}>
         <button type="button" style={styles.btnSecondary} onClick={resetPaperPair}>
@@ -374,8 +376,8 @@ export default function AdminDashboard() {
     <form onSubmit={handleSingleFileSubmit} style={styles.form}>
       <h3 style={styles.sectionTitle}>Upload Single Resource</h3>
 
-      <label style={styles.label}>Resource Type *</label>
-      <select
+      <label style={styles.label} htmlFor="upload-resource-type">Resource Type *</label>
+      <select id="upload-resource-type"
         style={styles.input}
         value={sfResourceType}
         onChange={(e) => setSfResourceType(e.target.value)}
@@ -385,8 +387,8 @@ export default function AdminDashboard() {
         ))}
       </select>
 
-      <label style={styles.label}>Title *</label>
-      <input
+      <label style={styles.label} htmlFor="upload-title">Title *</label>
+      <input id="upload-title"
         style={styles.input}
         type="text"
         placeholder="e.g. COA Practice 0"
@@ -396,16 +398,16 @@ export default function AdminDashboard() {
       />
 
       {sfResourceType === "playlist" && <>
-        <label style={styles.label}>YouTube Playlist URL *</label>
-        <input style={styles.input} type="url" placeholder="https://www.youtube.com/playlist?list=…" value={sfPlaylistUrl} onChange={(e) => setSfPlaylistUrl(e.target.value)} required />
-        <label style={styles.label}>Description / channel (optional)</label>
-        <input style={styles.input} type="text" placeholder="e.g. Gate Smashers · Complete unit-wise playlist" value={sfDescription} onChange={(e) => setSfDescription(e.target.value)} />
+        <label style={styles.label} htmlFor="upload-youtube-playlist-url">YouTube Playlist URL *</label>
+        <input id="upload-youtube-playlist-url" style={styles.input} type="url" placeholder="https://www.youtube.com/playlist?list=…" value={sfPlaylistUrl} onChange={(e) => setSfPlaylistUrl(e.target.value)} required />
+        <label style={styles.label} htmlFor="upload-description-channel-optional">Description / channel (optional)</label>
+        <input id="upload-description-channel-optional" style={styles.input} type="text" placeholder="e.g. Gate Smashers · Complete unit-wise playlist" value={sfDescription} onChange={(e) => setSfDescription(e.target.value)} />
       </>}
 
       {sfResourceType === "notes" && <p style={styles.helpText}>Upload a PDF. It will appear in the selected year and subject under Notes. Cloudinary may require PDF delivery to be enabled in Settings → Security.</p>}
 
-      <label style={styles.label}>Subject{["notes", "playlist"].includes(sfResourceType) ? " *" : ""}</label>
-      <select
+      <label style={styles.label} htmlFor="upload-subject">Subject{["notes", "playlist"].includes(sfResourceType) ? " *" : ""}</label>
+      <select id="upload-subject"
         style={styles.input}
         value={sfSubject}
         onChange={(e) => setSfSubject(e.target.value)}
@@ -418,9 +420,9 @@ export default function AdminDashboard() {
       </select>
 
       <div style={styles.row}>
-        <div style={{ flex: 1 }}>
-          <label style={styles.label}>Year{["notes", "playlist"].includes(sfResourceType) ? " *" : ""}</label>
-          <select
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+          <label style={styles.label} htmlFor="upload-year">Year{["notes", "playlist"].includes(sfResourceType) ? " *" : ""}</label>
+          <select id="upload-year"
             style={styles.input}
             value={sfYear}
             onChange={(e) => setSfYear(e.target.value)}
@@ -432,9 +434,9 @@ export default function AdminDashboard() {
             ))}
           </select>
         </div>
-        <div style={{ flex: 1 }}>
-          <label style={styles.label}>Semester</label>
-          <input
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+          <label style={styles.label} htmlFor="upload-semester">Semester</label>
+          <input id="upload-semester"
             style={styles.input}
             type="number"
             min="1" max="8"
@@ -445,8 +447,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <label style={styles.label}>Paper Tag</label>
-      <input
+      <label style={styles.label} htmlFor="upload-paper-tag">Paper Tag</label>
+      <input id="upload-paper-tag"
         style={styles.input}
         type="text"
         placeholder="e.g. MST 1, Practice 0"
@@ -455,8 +457,8 @@ export default function AdminDashboard() {
       />
 
       {sfResourceType !== "playlist" && <>
-      <label style={styles.label}>File *</label>
-      <input
+      <label style={styles.label} htmlFor="upload-file">File *</label>
+      <input id="upload-file"
         ref={fileInputRefs.sfFile}
         style={styles.fileInput}
         type="file"
@@ -476,14 +478,14 @@ export default function AdminDashboard() {
       </>}
 
       {status === "uploading" && (
-        <div style={styles.progressTrack}>
-          <div style={{ ...styles.progressFill, width: `${progress}%` }} />
-          <span style={styles.progressLabel}>{progress}%</span>
+        <div className="upload-progress">
+          <progress aria-label="Upload progress" value={progress} max="100" />
+          <span>{progress}%</span>
         </div>
       )}
 
-      {errorMsg && <p style={styles.error}>{errorMsg}</p>}
-      {successMsg && <p style={styles.success}>{successMsg}</p>}
+      {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
+      {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
 
       <div style={styles.actions}>
         <button type="button" style={styles.btnSecondary} onClick={resetSingleFile}>
@@ -507,8 +509,8 @@ export default function AdminDashboard() {
         Upload a JSON file with an array of question objects. Questions will be added to the quiz database.
       </p>
 
-      <label style={styles.label}>Mode *</label>
-      <select
+      <label style={styles.label} htmlFor="upload-mode">Mode *</label>
+      <select id="upload-mode"
         style={styles.input}
         value={qjMode}
         onChange={(e) => setQjMode(e.target.value)}
@@ -517,8 +519,8 @@ export default function AdminDashboard() {
         <option value="nptel">NPTEL Preparation</option>
       </select>
 
-      <label style={styles.label}>Subject *</label>
-      <select
+      <label style={styles.label} htmlFor="upload-subject">Subject *</label>
+      <select id="upload-subject"
         style={styles.input}
         value={qjSubject}
         onChange={(e) => setQjSubject(e.target.value)}
@@ -530,8 +532,8 @@ export default function AdminDashboard() {
         ))}
       </select>
 
-      <label style={styles.label}>JSON File *</label>
-      <input
+      <label style={styles.label} htmlFor="upload-json-file">JSON File *</label>
+      <input id="upload-json-file"
         ref={fileInputRefs.qjFile}
         style={styles.fileInput}
         type="file"
@@ -561,14 +563,14 @@ export default function AdminDashboard() {
       </details>
 
       {status === "uploading" && (
-        <div style={styles.progressTrack}>
-          <div style={{ ...styles.progressFill, width: `${progress}%` }} />
-          <span style={styles.progressLabel}>{progress}%</span>
+        <div className="upload-progress">
+          <progress aria-label="Upload progress" value={progress} max="100" />
+          <span>{progress}%</span>
         </div>
       )}
 
-      {errorMsg && <p style={styles.error}>{errorMsg}</p>}
-      {successMsg && <p style={styles.success}>{successMsg}</p>}
+      {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
+      {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
 
       <div style={styles.actions}>
         <button type="button" style={styles.btnSecondary} onClick={resetQuestionJson}>
@@ -586,20 +588,20 @@ export default function AdminDashboard() {
   );
 
   return (
-    <div style={styles.container}>
+    <div className="upload-admin" style={styles.container}>
       <div style={styles.header}>
         <h1 style={styles.title}>Admin Dashboard</h1>
         <p style={styles.subtitle}>Upload and manage resources</p>
       </div>
 
-      <div style={styles.tabs} role="tablist">
+      <div style={styles.tabs} role="tablist" aria-label="Upload type">
         <button
           role="tab"
           aria-selected={activeTab === "paper-pair"}
           style={{ ...styles.tab, ...(activeTab === "paper-pair" ? styles.tabActive : {}) }}
           onClick={() => { setActiveTab("paper-pair"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
         >
-          📄 Paper Pair
+          <Files size={17} /> Paper Pair
         </button>
         <button
           role="tab"
@@ -607,7 +609,7 @@ export default function AdminDashboard() {
           style={{ ...styles.tab, ...(activeTab === "single-file" ? styles.tabActive : {}) }}
           onClick={() => { setActiveTab("single-file"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
         >
-          📎 Single File
+          <Paperclip size={17} /> Single File
         </button>
         <button
           role="tab"
@@ -615,7 +617,7 @@ export default function AdminDashboard() {
           style={{ ...styles.tab, ...(activeTab === "question-json" ? styles.tabActive : {}) }}
           onClick={() => { setActiveTab("question-json"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
         >
-          ❓ Question JSON
+          <FileJson size={17} /> Question JSON
         </button>
       </div>
 
@@ -630,7 +632,7 @@ export default function AdminDashboard() {
 
 const styles = {
   container: {
-    maxWidth: 720,
+    maxWidth: 860,
     margin: "0 auto",
     padding: "24px 16px",
   },
@@ -638,8 +640,7 @@ const styles = {
     marginBottom: 24,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 600,
+    font: "400 clamp(2.5rem, 6vw, 4rem)/1.05 var(--font-serif)",
     margin: 0,
     color: "var(--text)",
   },
@@ -650,6 +651,7 @@ const styles = {
   },
   tabs: {
     display: "flex",
+    flexWrap: "wrap",
     gap: 8,
     marginBottom: 16,
     borderBottom: "1px solid var(--border)",
@@ -667,15 +669,15 @@ const styles = {
     transition: "all 0.15s",
   },
   tabActive: {
-    background: "var(--primary)",
-    borderColor: "var(--primary)",
-    color: "var(--on-primary)",
+    background: "var(--ink)",
+    borderColor: "var(--ink)",
+    color: "var(--paper)",
   },
   card: {
     background: "var(--surface)",
     border: "1px solid var(--border)",
     borderRadius: 12,
-    padding: 24,
+    padding: "clamp(1rem, 4vw, 2rem)",
   },
   form: {
     display: "flex",
@@ -709,11 +711,12 @@ const styles = {
   },
   row: {
     display: "flex",
+    flexWrap: "wrap",
     gap: 12,
   },
   fileGroup: {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
     gap: 16,
   },
   fileInputWrapper: {
@@ -729,28 +732,6 @@ const styles = {
     color: "var(--muted)",
     margin: 0,
   },
-  progressTrack: {
-    position: "relative",
-    height: 8,
-    background: "var(--border)",
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressFill: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    bottom: 0,
-    background: "var(--primary)",
-    transition: "width 0.2s",
-  },
-  progressLabel: {
-    fontSize: 11,
-    textAlign: "center",
-    display: "block",
-    marginTop: 4,
-    color: "var(--muted)",
-  },
   error: {
     color: "var(--danger)",
     fontSize: 13,
@@ -763,6 +744,7 @@ const styles = {
   },
   actions: {
     display: "flex",
+    flexWrap: "wrap",
     gap: 12,
     justifyContent: "flex-end",
     marginTop: 8,
@@ -771,8 +753,8 @@ const styles = {
     padding: "10px 20px",
     borderRadius: 8,
     border: "none",
-    background: "var(--primary)",
-    color: "var(--on-primary)",
+    background: "var(--ink)",
+    color: "var(--paper)",
     cursor: "pointer",
     fontWeight: 600,
     fontSize: 14,

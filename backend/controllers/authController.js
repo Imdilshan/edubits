@@ -2,7 +2,6 @@ const User   = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 const bcrypt = require("bcryptjs");
 const jwt    = require("jsonwebtoken");
-const Task = require("../models/Task");
 const QuizAttempt = require("../models/QuizAttempt");
 const UserPYQProgress = require("../models/UserPYQProgress");
 const ProgrammingProgress = require("../features/programming/models/ProgrammingProgress");
@@ -243,7 +242,8 @@ exports.deleteAccount = async (req, res) => {
     }
 
     await Promise.all([
-      Task.deleteMany({ userId }),
+      // Include legacy records when the owner deletes their account.
+      User.db.collection("tasks").deleteMany({ userId }),
       QuizAttempt.deleteMany({ userId }),
       UserPYQProgress.deleteMany({ userId }),
       ProgrammingProgress.deleteMany({ user: userId }),

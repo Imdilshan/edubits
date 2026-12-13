@@ -1,3 +1,4 @@
+import ModalDialog from "./ModalDialog";
 import { useState } from "react";
 import { useAuth } from "../../context/authValue";
 import { API_URL } from "../../config/api";
@@ -138,16 +139,16 @@ export default function EditProfileModal({ onClose }) {
   };
 
   return (
-    <div className="ep-overlay" onClick={onClose}>
-      <div className="ep-modal" onClick={(e) => e.stopPropagation()}>
+    <ModalDialog label="Edit profile" onClose={onClose}>
+      <div className="ep-modal">
 
         <div className="ep-header">
           <h2 className="ep-title">Edit Profile</h2>
-          <button className="ep-close" onClick={onClose}><X size={18} /></button>
+          <button aria-label="Close profile" className="ep-close" onClick={onClose}><X size={18} /></button>
         </div>
 
         {toast && (
-          <div className={`ep-toast ep-toast-${toast.type}`}>
+          <div role="status" className={`ep-toast ep-toast-${toast.type}`}>
             {toast.type === "success"
               ? <CheckCircle size={15} />
               : <AlertCircle size={15} />}
@@ -156,9 +157,9 @@ export default function EditProfileModal({ onClose }) {
         )}
 
         <div className="ep-group">
-          <label className="ep-label"><User size={12} /> NAME</label>
+          <label className="ep-label" htmlFor="ep-name"><User size={12} /> NAME</label>
           <input
-            className="ep-input"
+            className="ep-input" id="ep-name" autoComplete="name"
             value={form.name}
             onChange={(e) => handleChange("name", e.target.value)}
             placeholder="Your name"
@@ -166,9 +167,9 @@ export default function EditProfileModal({ onClose }) {
         </div>
 
         <div className="ep-group">
-          <label className="ep-label"><Mail size={12} /> EMAIL</label>
+          <label className="ep-label" htmlFor="ep-email"><Mail size={12} /> EMAIL</label>
           <input
-            className="ep-input"
+            className="ep-input" id="ep-email" autoComplete="email"
             type="email"
             value={form.email}
             onChange={(e) => handleChange("email", e.target.value)}
@@ -181,93 +182,95 @@ export default function EditProfileModal({ onClose }) {
         </div>
 
         <div className="ep-group">
-          <label className="ep-label"><Lock size={12} /> CURRENT PASSWORD</label>
+          <label className="ep-label" htmlFor="ep-current"><Lock size={12} /> CURRENT PASSWORD</label>
           <div className="ep-input-wrap">
             <input
-              className="ep-input"
+              className="ep-input" id="ep-current" autoComplete="current-password"
               type={showCurrent ? "text" : "password"}
               value={form.currentPassword}
               onChange={(e) => handleChange("currentPassword", e.target.value)}
               placeholder="Required only if changing password"
             />
-            <button className="ep-eye" onClick={() => setShowCurrent(!showCurrent)}>
+            <button className="ep-eye" aria-label={showCurrent ? "Hide current password" : "Show current password"} onClick={() => setShowCurrent(!showCurrent)}>
               {showCurrent ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
           </div>
         </div>
 
         <div className="ep-group">
-          <label className="ep-label"><Lock size={12} /> NEW PASSWORD</label>
+          <label className="ep-label" htmlFor="ep-new"><Lock size={12} /> NEW PASSWORD</label>
           <div className="ep-input-wrap">
             <input
-              className="ep-input"
+              className="ep-input" id="ep-new" autoComplete="new-password"
               type={showNew ? "text" : "password"}
               value={form.newPassword}
               onChange={(e) => handleChange("newPassword", e.target.value)}
               placeholder="Min 12 characters"
             />
-            <button className="ep-eye" onClick={() => setShowNew(!showNew)}>
+            <button className="ep-eye" aria-label={showNew ? "Hide new password" : "Show new password"} onClick={() => setShowNew(!showNew)}>
               {showNew ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
           </div>
         </div>
 
         <div className="ep-group">
-          <label className="ep-label"><Lock size={12} /> CONFIRM NEW PASSWORD</label>
+          <label className="ep-label" htmlFor="ep-confirm"><Lock size={12} /> CONFIRM NEW PASSWORD</label>
           <div className="ep-input-wrap">
             <input
-              className="ep-input"
+              className="ep-input" id="ep-confirm" autoComplete="new-password"
               type={showConfirm ? "text" : "password"}
               value={form.confirmPassword}
               onChange={(e) => handleChange("confirmPassword", e.target.value)}
               placeholder="Repeat new password"
             />
-            <button className="ep-eye" onClick={() => setShowConfirm(!showConfirm)}>
+            <button className="ep-eye" aria-label={showConfirm ? "Hide password confirmation" : "Show password confirmation"} onClick={() => setShowConfirm(!showConfirm)}>
               {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
           </div>
         </div>
 
-        <div className="ep-divider"><span>Delete Account</span></div>
-        <p style={{ color: "#b91c1c", fontSize: 13 }}>
-          This permanently deletes your account, quiz history, tasks, and saved progress.
-        </p>
-        <div className="ep-group">
-          <label className="ep-label">TYPE YOUR EMAIL TO CONFIRM</label>
-          <input
-            className="ep-input"
-            type="email"
-            value={confirmEmail}
-            onChange={(e) => setConfirmEmail(e.target.value)}
-            autoComplete="off"
-          />
-        </div>
-        <div className="ep-group">
-          <label className="ep-label">CURRENT PASSWORD (IF SET)</label>
-          <input
-            className="ep-input"
-            type="password"
-            value={deletePassword}
-            onChange={(e) => setDeletePassword(e.target.value)}
-            autoComplete="current-password"
-          />
-        </div>
-        <button
-          onClick={handleDeleteAccount}
-          disabled={deleting || loading}
-          style={{ background: "#b91c1c", color: "white", border: 0, borderRadius: 8, padding: "10px 14px", cursor: "pointer" }}
-        >
-          {deleting ? "Deleting Account..." : "Delete Account Permanently"}
-        </button>
-
         <div className="ep-actions">
           <button className="ep-btn-cancel" onClick={onClose}>Cancel</button>
-          <button className="ep-btn-save" onClick={handleSave} disabled={loading}>
+          <button className="ep-btn-save" onClick={handleSave} disabled={loading || deleting}>
             {loading ? "Saving..." : "Save Changes"}
           </button>
         </div>
 
+        <details className="ep-danger">
+          <summary>Delete account</summary>
+          <p className="ep-warning">
+            This permanently deletes your account, quiz history, and saved progress.
+          </p>
+          <div className="ep-group">
+            <label className="ep-label" htmlFor="ep-delete-email">TYPE YOUR EMAIL TO CONFIRM</label>
+            <input
+              className="ep-input" id="ep-delete-email"
+              type="email"
+              value={confirmEmail}
+              onChange={(e) => setConfirmEmail(e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div className="ep-group">
+            <label className="ep-label" htmlFor="ep-delete-password">CURRENT PASSWORD (IF SET)</label>
+            <input
+              className="ep-input" id="ep-delete-password"
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              autoComplete="current-password"
+            />
+          </div>
+          <button
+            onClick={handleDeleteAccount}
+            disabled={deleting || loading}
+            className="ep-delete"
+          >
+            {deleting ? "Deleting Account..." : "Delete Account Permanently"}
+          </button>
+        </details>
+
       </div>
-    </div>
+    </ModalDialog>
   );
 }

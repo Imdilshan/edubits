@@ -1,0 +1,54 @@
+.ed-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(3rem, 7vw, 6rem) 2rem;
+}
+.ed-footer::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(32vw, 30rem);
+  aspect-ratio: 1;
+  right: -6%;
+  bottom: -18%;
+  background: currentColor;
+  mask: url("/images/edubits-squirrel.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.ed-footer-inner { max-width: 1168px; margin: auto; }
+.ed-footer .ed-footer-inner h2 { font: 700 clamp(2.5rem, 5vw, 3.75rem)/1.1 var(--font-sans); }
+.ed-footer .ed-footer-inner > p { margin: 1rem 0 0; max-width: 43ch; }
+.ed-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  max-width: 85%;
+  margin-block: 4rem;
+}
+.ed-footer-columns > * { display: flex; flex-direction: column; align-items: start; gap: .55rem; }
+.ed-footer h3 { font: 700 1rem/1.5 var(--font-sans); }
+.ed-footer-social { display: flex; gap: .25rem; margin: -.5rem 0 .65rem -.55rem; }
+.ed-footer-social a { display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.3rem; }
+.ed-footer a:hover, .ed-footer-credit a { text-decoration: underline; text-underline-offset: .22em; }
+.ed-footer-social a:hover { transform: translateY(-2px); }
+.ed-footer a:focus-visible { outline-color: currentColor; }
+.ed-footer-credit { font-weight: 600; }
+.ed-footer-credit svg { color: var(--coral); vertical-align: middle; margin-inline: .15rem; }
+.ed-footer-credit a { text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
+@media (max-width: 900px) {
+  .ed-footer { padding: 3rem 1.5rem 7rem; }
+  .ed-footer-columns { max-width: 100%; margin-block: 2.5rem; }
+  .ed-footer::after { width: 13rem; bottom: -5rem; right: -3rem; }
+}
+@media (max-width: 600px) {
+  .ed-footer { padding-inline: 1rem; }
+  .ed-footer-columns { grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; }
+  .ed-footer-columns > div { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; }
+  .ed-footer-social { grid-row: 2; }
+  .ed-footer-columns nav a { display: flex; align-items: center; min-height: 44px; }
+  .ed-footer-columns nav { gap: 0; }
+  .ed-footer::after { width: 9rem; bottom: -3rem; }
+}

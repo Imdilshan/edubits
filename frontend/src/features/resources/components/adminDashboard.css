@@ -1,0 +1,21 @@
+.upload-admin { overflow-wrap: anywhere; }
+.upload-admin button { min-height: 44px; }
+.upload-admin [role="tab"] { display: inline-flex; align-items: center; gap: .5rem; }
+.upload-admin input, .upload-admin select { min-width: 0; max-width: 100%; min-height: 44px; }
+.upload-admin input[type="file"]::file-selector-button {
+  padding: .75rem;
+  margin-right: .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.upload-admin button:hover:not(:disabled) { box-shadow: var(--shadow-md); }
+.upload-admin button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 3px; }
+.upload-progress { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
+.upload-progress progress { flex: 1; min-width: 0; accent-color: var(--coral); }
+@media (max-width: 540px) {
+  .upload-admin [role="tab"] { flex: 1 1 100%; }
+  .upload-admin :is(input, select) { font-size: 1rem !important; }
+}

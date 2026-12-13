@@ -1,3 +1,4 @@
+import ProductPreview from "../homepage/ProductPreview";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -9,7 +10,7 @@ import {
   Lightbulb,
   Sparkles,
 } from "lucide-react";
-import { FaGithub } from "react-icons/fa";
+import { GitHubIcon } from "../homepage/BrandIcons";
 import "./about.css";
 
 const sections = [
@@ -51,7 +52,7 @@ const sections = [
 const features = [
   { icon: <Calculator />, title: "Grade calculators", description: "Estimate SGPA and CGPA without wrestling with a spreadsheet." },
   { icon: <BookOpen />, title: "Study resources", description: "Find notes, previous papers, and playlists in one place." },
-  { icon: <Sparkles />, title: "Tools for the semester", description: "Track tasks, prepare for vivas, and make sense of internals." },
+  { icon: <Sparkles />, title: "Tools for the semester", description: "Prepare for vivas and calculate your internal marks." },
 ];
 
 const techStack = ["React", "Vite", "React Router", "Express", "MongoDB", "Mongoose", "Cloudinary"];
@@ -80,19 +81,19 @@ export default function AboutPage() {
             <p className="about-eyebrow"><span className="about-status-dot" /> About EduBits</p>
             <h1 id="about-title">A student-built workspace for making engineering feel less confusing.</h1>
             <p className="about-intro">
-              EduBits began as one tiny calculator made during semester break. It grew into a set of practical tools for grades, resources, tasks, and viva prep.
+              EduBits began as one tiny calculator made during semester break. It grew into a set of practical tools for grades, resources, and viva prep.
             </p>
             <div className="about-hero-actions" aria-label="About page actions">
               <Link to="/" className="about-primary-link">Explore EduBits <ArrowRight size={16} /></Link>
               <a href="https://github.com/Imdilshan" className="about-secondary-link" target="_blank" rel="noreferrer">
-                <FaGithub size={16} /> GitHub <ArrowUpRight size={14} />
+                <GitHubIcon size={16} /> GitHub <ArrowUpRight size={14} />
               </a>
             </div>
           </div>
 
           <div className="about-hero-visual">
             <div className="about-visual-caption"><span>Made for the student journey</span><Sparkles size={15} /></div>
-            <img src="/images/homepage/Resources.png" alt="EduBits study resources interface" />
+            <ProductPreview sizes="(max-width: 900px) 95vw, 500px" alt="EduBits study resources interface" />
             <div className="about-visual-note"><span className="about-note-icon"><BookOpen size={16} /></span><span><strong>Useful things, together.</strong><small>Tools and resources made around real student needs.</small></span></div>
           </div>
         </section>
@@ -130,7 +131,7 @@ export default function AboutPage() {
 
         <section className="about-cta" aria-labelledby="about-cta-title">
           <div><p className="about-eyebrow">Follow the project</p><h2 id="about-cta-title">Want to follow the build?</h2><p>EduBits keeps taking shape through student feedback and the small problems that show up during real semesters.</p></div>
-          <a href="https://github.com/Imdilshan" className="about-secondary-link" target="_blank" rel="noreferrer"><FaGithub size={16} /> View GitHub <ArrowUpRight size={14} /></a>
+          <a href="https://github.com/Imdilshan" className="about-secondary-link" target="_blank" rel="noreferrer"><GitHubIcon size={16} /> View GitHub <ArrowUpRight size={14} /></a>
         </section>
       </div>
     </main>

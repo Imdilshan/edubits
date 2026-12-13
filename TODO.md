@@ -9,14 +9,13 @@
 - [ ] `git rm -r --cached backend/uploads` (22 images still tracked)
 - [ ] Set `BACKEND_URL`, `FRONTEND_URL`, `NODE_ENV=production`, `CORS_ORIGINS` on Render; `VITE_API_URL` (ending in `/api`) on Vercel
 - [ ] Fix remaining `set-state-in-effect` lint errors (OnboardingModal, PYQsPage, RegisterPage, SGPA, DateOverridePanel)
-- [ ] Add `/about` route; wrap `/programming/admin` in `AdminRoute`
 - [ ] Replace JWT-in-URL OAuth redirect with a one-time code
 
 ### General
 - [ ] Post-tool feedback prompt (CGPA calculated, quiz results, PYQ completed) — "Was this helpful?" Yes/No + optional text box for what was missing
 - [ ] Floating feedback button (bottom right) — 🐛 Report Bug / 💡 Suggest Feature / ❤️ Appreciation + textbox, store origin tool/page
   - [ ] Only prompt active users (3+ visits && 10+ min active)
-  - [ ] Contextual prompts: "Missing a PYQ? Request one." / "Want a quiz for another subject? Suggest one." / "What would make this tracker more useful?"
+  - [ ] Contextual prompts: "Missing a PYQ? Request one." / "Want a quiz for another subject? Suggest one."
   - [ ] Post-feedback thank-you message referencing roadmap review
 - [ ] Roadmap page (planned / building / completed) surfacing feedback publicly
 - [ ] Per-app "explain your use case" prompts — written from a user's perspective, not assumed
@@ -56,16 +55,8 @@
 - [ ] Add dummy data for empty states
 - [ ] Usage guide for this tool
 - [ ] Reduce field count / add context (too many fields, too little explanation)
-- [ ] Progress visualization (X of Y tasks completed)
+- [ ] Progress visualization (X of Y fields completed)
 - [ ] Emotional feedback on results
-
-### Tasks
-- [ ] Improve color scheme
-- [ ] Usage guide for this tool
-- [ ] Fill empty states with dummy data
-
-### Eng Tracker
-- [ ] Likely needs a full UI refactor
 
 ### Later
 - [ ] Notes feature
@@ -76,7 +67,6 @@
 - [x] Login & Register page refinement
 - [x] SGPA calculator grade CSS and credit arrow fix
 - [x] Playlists
-- [x] Task Tracker — blue color theme
 - [x] Colored dropdown
 - [x] Added more categories (case study, etc.)
 - [x] Removed theme toggle from CGPA calculator + CSS fix

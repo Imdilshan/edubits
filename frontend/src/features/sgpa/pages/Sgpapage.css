@@ -1,10 +1,4 @@
 .gpa-page {
-  --primary: #78c99a;
-  --primary-hover: #91d9ad;
-  --primary-focus: #78c99a;
-  --on-primary: #102117;
-  --success: #78c99a;
-  --warning: #e9a66b;
   width: min(100% - 40px, 1040px);
   margin: 0 auto;
   padding: var(--space-xl) 0 var(--space-xxl);
@@ -42,10 +36,9 @@
 
 .gpa-page-heading h1 {
   margin: 0;
-  color: var(--primary);
-  font-size: var(--text-headline);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  color: var(--ink);
+  font: var(--page-heading);
+  text-wrap: balance;
 }
 
 .gpa-page-heading p {
@@ -92,7 +85,7 @@
 
 .gpa-tool-card:focus-visible,
 .gpa-tool-back:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-focus);
   outline-offset: 3px;
 }
 
@@ -107,7 +100,7 @@
   border-radius: var(--radius-lg);
 }
 
-.gpa-tool-card--cgpa .gpa-tool-icon { color: var(--warning); }
+
 
 .gpa-tool-card-copy {
   display: flex;
@@ -145,19 +138,19 @@
   flex: 0 0 auto;
   margin: 0;
   padding: 9px 13px;
-  color: var(--danger);
+  color: var(--ink);
   font: inherit;
   font-size: var(--text-body-sm);
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--danger) 38%, transparent);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .gpa-tool-back:hover {
-  color: #ff777d;
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--surface-2);
 }
 
 @media (max-width: 600px) {
@@ -173,8 +166,22 @@
     margin-bottom: var(--space-lg);
   }
 
-  .gpa-page-heading h1 { font-size: var(--text-card-title); }
+
   .gpa-tool-grid { grid-template-columns: 1fr; margin-top: var(--space-xl); }
   .gpa-tool-card { min-height: 140px; gap: var(--space-md); }
   .gpa-tool-back { padding: 8px 10px; white-space: nowrap; }
+}
+
+.gpa-page :is(.result-value, .form-input) { font-variant-numeric: tabular-nums; }
+.gpa-page .gpa-tool-back { min-height: 44px; }
+
+@media (max-width: 600px) {
+  .gpa-page .form-input { font-size: 1rem; }
+  .gpa-tool-card { padding: 1rem; gap: .75rem; }
+  .gpa-tool-icon { width: 42px; height: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gpa-page * { transition: none !important; animation: none !important; }
+  .gpa-tool-card:hover, .gpa-tool-card:hover .gpa-tool-arrow { transform: none; }
 }

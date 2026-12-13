@@ -167,7 +167,6 @@ app.use("/api/pyq-progress", require("./routes/pyqProgressRoutes"));
 app.get("/health", (req, res) => res.status(200).json({ status: "ok", ts: Date.now() }));
 
 app.use("/api/auth",        require("./routes/authRoutes"));
-app.use("/api/tasks",       require("./routes/taskRoutes"));
 app.use("/api/pyqs",        require("./routes/pyqRoutes"));
 app.use("/api/resources",   require("./routes/resourceRoutes"));
 app.use("/api/topics",      require("./routes/topics"));

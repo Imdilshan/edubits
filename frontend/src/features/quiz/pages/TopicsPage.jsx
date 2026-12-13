@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
-import {BrainCircuit, Layers3, Unlock, CheckCircle2 } from "lucide-react";
-import { GraduationCap, BookOpen } from "lucide-react";
+import { BrainCircuit, Layers3, Lock, Unlock, CheckCircle2, GraduationCap, BookOpen } from "lucide-react";
+import "../styles/quizShell.css";
 import "./TopicsPage.css";
 
 export default function TopicsPage() {
@@ -58,12 +58,12 @@ export default function TopicsPage() {
     };
   }, [orderedTopics]);
 
-  if (loading) return <div className="spinner" />;
+  if (loading) return <div className="quiz-loading" role="status">Loading…</div>;
 
   const stats = modeStats[activeMode];
 
   return (
-    <div className="quiz-shell fade-in">
+    <div className="quiz-shell quiz-topics">
       <div className="quiz-page-header">
         <div>
           <h1 className="quiz-page-title">
@@ -71,11 +71,10 @@ export default function TopicsPage() {
             QuizEngine
           </h1>
         </div>
-        <div className="quiz-mode-toggle" role="tablist" aria-label="Quiz category">
+        <div className="quiz-mode-toggle" role="group" aria-label="Quiz category">
           <button
             type="button"
-            role="tab"
-            aria-selected={activeMode === "viva"}
+            aria-pressed={activeMode === "viva"}
             className={`quiz-mode-btn ${activeMode === "viva" ? "active" : ""}`}
             onClick={() => setActiveMode("viva")}
           >
@@ -86,8 +85,7 @@ export default function TopicsPage() {
 
           <button
             type="button"
-            role="tab"
-            aria-selected={activeMode === "nptel"}
+            aria-pressed={activeMode === "nptel"}
             className={`quiz-mode-btn ${activeMode === "nptel" ? "active" : ""}`}
             onClick={() => setActiveMode("nptel")}
           >
@@ -127,7 +125,7 @@ export default function TopicsPage() {
               key={topic._id}
               topic={topic}
               onStart={handleStart}
-              style={{ animationDelay: `${i * 0.06}s` }}
+              style={{ animationDelay: `${Math.min(i, 5) * 0.04}s` }}
             />
           ))
         )}
@@ -151,17 +149,17 @@ function TopicPhotoCard({ topic, onStart, style }) {
           <img src={topic.image} alt={topic.name} loading="lazy" />
         ) : (
           <div className="photo-placeholder">
-            <span className="photo-icon">{topic.icon || "📚"}</span>
+            <span className="photo-icon">{topic.icon || <BookOpen size={36} />}</span>
           </div>
         )}
-        {isLocked && <div className="photo-lock"><Unlock size={24} /></div>}
+        {isLocked && <div className="photo-lock"><Lock size={24} /></div>}
         {isCompleted && <div className="photo-check"><CheckCircle2 size={24} /></div>}
       </div>
       <div className="photo-card-content">
         <h3 className="photo-card-title">{topic.name}</h3>
         <p className="photo-card-desc">{topic.description || "No description"}</p>
         {!isLocked && (
-          <button className="photo-card-start" onClick={(e) => { e.stopPropagation(); onStart(topic); }}>
+          <button className="photo-card-start" aria-label={`${isCompleted ? "Retake" : "Start"} ${topic.name} quiz`} onClick={(e) => { e.stopPropagation(); onStart(topic); }}>
             {isCompleted ? "Retake Quiz" : "Start Quiz"}
           </button>
         )}

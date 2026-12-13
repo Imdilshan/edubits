@@ -15,10 +15,8 @@ Window: 15 days from 2026-10-20 (ends 2026-11-04). Hard requirement: the Resourc
 | 4 | QuizEngine | 10–12 | 2 |
 | 5 | Sign-in providers and homepage | 12–13 | 3, 4 |
 | 6 | SGPA/CGPA and Internal Marks | 13–14 | — |
-| 7 | Task Tracker | 14–15 | — |
 | 8 | Resources hardening and navigation (proposed) | after launch | 3 |
 
-Phases 4–7 are best effort inside the window. The Task Tracker is the first to slip; it is not mandatory.
 
 ## Phase 0 — Setup and viewer spike
 
@@ -80,7 +78,7 @@ Phases 4–7 are best effort inside the window. The Task Tracker is the first to
 ## Phase 5 — Sign-in providers and homepage
 
 - GitHub and Microsoft sign-in alongside Google.
-- Homepage: auth buttons under the headline, two tool groups, Engineering Tracker and Programming hidden, footer on its own page, onboarding for new users.
+- Homepage: auth buttons under the headline, two tool groups, Programming hidden, footer on its own page, onboarding for new users.
 
 **Done when**
 - [ ] Logged-out visitors see the preview with login and register.
@@ -98,16 +96,6 @@ Phases 4–7 are best effort inside the window. The Task Tracker is the first to
 **Done when**
 - [ ] "Qualified" subjects never affect SGPA or CGPA.
 - [ ] All BE CSE and AIT combinations in the PRD calculate correctly.
-
-## Phase 7 — Task Tracker
-
-- Deadline-first list with "deadline near" and "deadline missed" states.
-- Kanban kept as a secondary view.
-- `Task` model reshaped for deadlines.
-
-**Done when**
-- [ ] A task due soon or overdue is visibly flagged without opening anything.
-- [ ] Kanban view still works from the same data.
 
 ## Phase 8 — Resources hardening and navigation (proposed, after launch)
 

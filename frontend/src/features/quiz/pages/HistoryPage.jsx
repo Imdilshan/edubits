@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../utils/api";
 import { CheckCircle2, FileText, ListChecks, Target, XCircle } from "lucide-react";
 import { getTopicIcon } from "../utils/topicIcons";
-import "../styles/global.css";
-import "../styles/quizEngine.css";
+import "../styles/quizShell.css";
 
 export default function HistoryPage() {
   const [attempts, setAttempts] = useState([]);
@@ -16,7 +15,7 @@ export default function HistoryPage() {
       .catch(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="spinner" />;
+  if (loading) return <div className="quiz-loading" role="status">Loading…</div>;
 
   const totalAttempts = attempts.length;
   const passed        = attempts.filter((a) => a.passed).length;
@@ -36,7 +35,7 @@ export default function HistoryPage() {
         {[
           { label: "Total Attempts", value: totalAttempts },
           { label: "Passed",         value: passed, color: "var(--success)" },
-          { label: "Avg Score",      value: avgScore, color: "var(--accent)" },
+          { label: "Avg Score",      value: avgScore, color: "var(--accent-text)" },
         ].map(({ label, value, color }) => (
           <div key={label} className="card" style={{ textAlign: "center", padding: "1rem" }}>
             <div style={{ fontFamily: "var(--font-display)", fontSize: "1.75rem", fontWeight: 700, color: color || "var(--text)" }}>{value}</div>
@@ -100,7 +99,7 @@ export default function HistoryPage() {
                     <div style={{ textAlign: "right" }}>
                       <div style={{
                         fontFamily: "var(--font-display)", fontWeight: 700,
-                        fontSize: "1.15rem", color: "var(--accent)",
+                        fontSize: "1.15rem", color: "var(--accent-text)",
                       }}>
                         {attempt.score} pts
                       </div>

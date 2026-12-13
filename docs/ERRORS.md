@@ -29,10 +29,6 @@ Last full run: 2026-10-21 - **35 errors, 6 warnings** (was 48 / 6). Re-run `npm 
 | `src/features/resources/components/PdfViewer.jsx` | 13 | `paperKey` (prop) | **TODO** - remove from props or use |
 | `src/features/resources/pages/ResourcesPage.jsx` | 1, 44 | `useCallback`, `progressMap`, `progressLoading` | **TODO** - remove (or wire up progress UI) |
 | `src/features/sgpa/SGPA.jsx` | 138, 217 | `loadExample`, `isEmpty` | **TODO** - remove or use |
-| `src/features/tasks/components/TaskCard.jsx` | 1 | `formatDate` | **TODO** - remove import |
-| `src/features/ug-life-tracker/components/DateOverridePanel.jsx` | 3 | `overrides` (prop) | **TODO** - remove or use |
-| `src/features/ug-life-tracker/components/ReflectionEditor.jsx` | 27 | `activePrompt` | **TODO** - remove or use |
-| `src/features/ug-life-tracker/components/WeekDetailsDrawer.jsx` | 4 | `isBeforeWeek` | **TODO** - remove import |
 | `src/features/sgpa/SGPA.jsx` | 118 | empty `catch {}` block (`no-empty`) | **TODO** - add a comment or handle the error |
 
 ### 2. React Hooks Issues
@@ -43,11 +39,9 @@ Last full run: 2026-10-21 - **35 errors, 6 warnings** (was 48 / 6). Re-run `npm 
 | `src/features/pyqs/PYQsPage.jsx` | 675 | `setNotes`/`setAttempted` in `useEffect` | **TODO** - use lazy state initialiser |
 | `src/features/quiz/pages/RegisterPage.jsx` | 16 | `setState` in `useEffect` | **TODO** |
 | `src/features/sgpa/SGPA.jsx` | 58, 131 | `setState` in `useEffect` | **TODO** |
-| `src/features/ug-life-tracker/components/DateOverridePanel.jsx` | 17 | `setState` in `useEffect` | **TODO** |
-| `src/features/tasks/components/TaskModal.jsx` | 32 | `resetForm` used before it is declared | **TODO** - move declaration above the effect |
 | `src/features/quiz/components/Graph/TopicCard.jsx` | 30 | component created during render | **TODO** - move `TopicIcon` outside the component |
 
-Warnings (`react-hooks/exhaustive-deps`): `QuizPage.jsx:100`, `useProgress.js:10`, `YearPage.jsx:41`, `SGPA.jsx:136`, `useTasks.js:32`, `AuthCallback.jsx:26`.
+Warnings (`react-hooks/exhaustive-deps`): `QuizPage.jsx:100`, `useProgress.js:10`, `YearPage.jsx:41`, `SGPA.jsx:136`, `AuthCallback.jsx:26`.
 
 ### 3. React Refresh Issues
 
@@ -278,7 +272,7 @@ Found in the 2026-10-22 review of the Resources feature and the homepage. Lint a
 4. Run `git rm -r --cached backend/uploads` so the 22 already-tracked images leave the repo (`.gitignore` only stops new ones).
 
 ### Medium Priority
-5. Fix the remaining `set-state-in-effect` errors and `TopicCard` / `TaskModal` hook errors (tables above).
+5. Fix the remaining `set-state-in-effect` errors and `TopicCard` hook errors (tables above).
 6. Remove unused variables (about 25 instances).
 7. Add a `/about` route (`AboutPage.jsx` exists; the footer links to it) or remove the link. Wrap `/programming/admin` in `AdminRoute`.
 8. Move `useAuth` / `useToast` out of the provider files (react-refresh).

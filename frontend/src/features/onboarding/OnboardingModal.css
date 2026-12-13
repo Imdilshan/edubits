@@ -1,174 +1,81 @@
-/* ============================================================================
-   Edubits v2.0 — Onboarding Modal (Design.md compliant)
-   Uses design system tokens from variables.css
-   ============================================================================ */
-
-.onboarding-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--overlay);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1100;
-  padding: var(--space-lg);
-  animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+body:has(.onboarding-modal[open]) { overflow: hidden; }
 
 .onboarding-modal {
-  background: var(--surface);
+  width: min(30rem, 92vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: var(--space-xxl);
-  width: 100%;
-  max-width: 520px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-  animation: slideUp 0.3s ease;
-  position: relative;
+  border-radius: var(--radius-xxl);
+  box-shadow: var(--shadow-lg);
 }
 
-@keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
+.onboarding-modal::backdrop { background: var(--overlay); }
 
-.onboarding-skip {
-  position: absolute;
-  top: var(--space-md);
-  right: var(--space-md);
-  padding: var(--space-xxs) var(--space-sm);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.onboarding-skip:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-  background: var(--surface-2);
-}
-
-.onboarding-progress {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-xl);
-}
-
-.onboarding-step-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--border);
-  transition: all 0.3s ease;
-}
-
-.onboarding-step-dot.completed {
-  background: var(--primary);
-}
-
-.onboarding-step-dot.active {
-  background: var(--primary);
-  transform: scale(1.2);
-  box-shadow: 0 0 0 4px rgba(94, 106, 210, 0.2);
-}
-
-.onboarding-content {
+.onboarding-panel {
+  padding: clamp(1rem, 5vw, 2.5rem);
   text-align: center;
 }
 
-.onboarding-illustration {
-  display: inline-flex;
+.onboarding-panel header {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 120px;
-  height: 120px;
-  margin: 0 auto var(--space-xl);
-  border-radius: var(--radius-xxl);
-  background: rgba(94, 106, 210, 0.1);
-  border: 1px solid rgba(94, 106, 210, 0.2);
-  color: var(--primary);
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  justify-content: space-between;
+  font-size: .875rem;
+  color: var(--text-secondary);
 }
 
-.onboarding-illustration.animating {
-  animation: illustrationPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+.onboarding-panel header button {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: .75rem;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
 }
 
-@keyframes illustrationPop {
-  0% { transform: scale(0.8); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+.onboarding-panel header button:hover { background: var(--hover); }
+.onboarding-progress { display: flex; gap: .375rem; margin-top: .5rem; }
+.onboarding-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
 }
+.onboarding-progress .completed { background: var(--coral); }
 
-.onboarding-icon {
-  width: 48px;
-  height: 48px;
+.onboarding-illustration {
+  display: grid;
+  place-items: center;
+  margin: 2rem auto 1.5rem;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--coral) 16%, var(--paper));
 }
+.onboarding-icon { width: 2.25rem; height: 2.25rem; stroke-width: 1.5; }
 
-.onboarding-text h2 {
-  font-size: var(--text-headline);
-  font-weight: 600;
-  color: var(--text);
-  margin: 0 0 var(--space-md);
-  line-height: 1.2;
+.onboarding-panel h2 {
+  font: 400 clamp(2rem, 7vw, 2.75rem)/1.05 var(--font-serif);
+  text-wrap: balance;
 }
-
-.onboarding-text p {
-  font-size: var(--text-body);
-  color: var(--muted);
-  margin: 0;
-  line-height: 1.6;
-  max-width: 400px;
-  margin-left: auto;
-  margin-right: auto;
+.onboarding-panel p {
+  color: var(--text-secondary);
+  margin: 1rem auto 2rem;
+  max-width: 36ch;
+  min-height: 3lh;
+  text-wrap: balance;
 }
+.onboarding-panel .btn { width: 100%; }
 
-.onboarding-actions {
-  margin-top: var(--space-xl);
-}
-
-.onboarding-actions .btn {
-  width: 100%;
-}
-
-/* Responsive */
-@media (max-width: 480px) {
-  .onboarding-modal {
-    margin: var(--space-md);
-    max-width: calc(100vw - 48px);
-    padding: var(--space-xl);
-  }
-
-  .onboarding-illustration {
-    width: 100px;
-    height: 100px;
-  }
-
-  .onboarding-icon {
-    width: 40px;
-    height: 40px;
-  }
-
-  .onboarding-text h2 {
-    font-size: var(--text-display-md);
-  }
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .onboarding-modal,
-  .onboarding-overlay,
-  .onboarding-illustration {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  .onboarding-illustration { animation: tour-enter 220ms var(--ease-soft); }
+  @keyframes tour-enter {
+    from { opacity: 0; transform: translateY(6px); }
   }
 }

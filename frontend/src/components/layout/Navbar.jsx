@@ -1,3 +1,4 @@
+import { useToast } from "../../context/toastValue";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/authValue";
 import { API_URL } from "../../config/api";
@@ -5,9 +6,10 @@ import { useState, useRef, useEffect } from "react";
 import "./navbar.css";
 
 import EditProfileModal from "./EditProfileModal";
+import { getTheme, toggleTheme } from "../../utils/theme";
 
 import {
-  LogOut, Pencil, Image,
+  LogOut, Pencil, Image, Sun, Moon,
   Calculator, ClipboardList, BookOpen, Brain,
 } from "lucide-react";
 
@@ -18,22 +20,25 @@ export default function Navbar() {
   const [uploading,       setUploading]       = useState(false);
   const [open,            setOpen]            = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
+  const [theme,           setTheme]           = useState(getTheme);
 
+  const { showToast } = useToast();
   const navigate    = useNavigate();
   const location    = useLocation();
   const dropdownRef = useRef();
 
   const handleLogout = () => { logout(); navigate("/"); };
+  const handleTheme  = () => setTheme(toggleTheme());
 
   const handleImageChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/jpg"].includes(file.type)) {
-      alert("Only JPG/PNG images allowed"); return;
+      showToast("Only JPG/PNG images allowed", "error"); return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      alert("Image size should be less than 2MB"); return;
+      showToast("Image size should be less than 2MB", "error"); return;
     }
 
     const previewUrl = URL.createObjectURL(file);
@@ -52,7 +57,7 @@ export default function Navbar() {
 
       if (!res.ok) {
         const err = await res.json();
-        alert(err.message || "Upload failed");
+        showToast(err.message || "Upload failed", "error");
         setPreview(null);
         return;
       }
@@ -64,7 +69,7 @@ export default function Navbar() {
 
     } catch {
       console.error("Upload failed");
-      alert("Upload failed. Please try again.");
+      showToast("Upload failed. Please try again.", "error");
       setPreview(null);
     } finally {
       setUploading(false);
@@ -92,9 +97,10 @@ export default function Navbar() {
   return (
     <>
       <nav className="navbar">
+        <div className="navbar-inner container">
         <div className="nav-left">
           <Link to="/" className="logo" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-            <img src="/images/logo.webp" alt="logo" className="logo-icon" width="28" height="28" />
+            <img src="/images/edubits-squirrel.svg" alt="" className="logo-icon" width="28" height="28" />
             <span>Edubits</span>
           </Link>
         </div>
@@ -102,14 +108,22 @@ export default function Navbar() {
         <div className="nav-center desktop-nav">
           <Link to="/resources" className={`nav-link ${isResActive() ? "active" : ""}`}>Resources</Link>
           <Link to="/quizzes"  className={`nav-link ${isQuizActive()        ? "active" : ""}`}>Quiz</Link>
-          <Link to="/sgpa"     className={`nav-link ${isActive("/sgpa")     ? "active" : ""}`}>Sgpa</Link>
+          <Link to="/sgpa"     className={`nav-link ${isActive("/sgpa")     ? "active" : ""}`}>GPA</Link>
           <Link to="/internal" className={`nav-link ${isActive("/internal") ? "active" : ""}`}>Internals</Link>
         </div>
 
-        <div className="nav-right" ref={dropdownRef}>
-          <div className="profile" onClick={() => setOpen(!open)}>
+        <div className="nav-right" ref={dropdownRef} onKeyDown={(event) => {
+          if (event.key === "Escape" && open) {
+            setOpen(false);
+            dropdownRef.current.querySelector(".profile")?.focus();
+          }
+        }}>
+          <button className="theme-toggle" aria-label="Toggle theme" onClick={handleTheme}>
+            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          <button type="button" className="profile" aria-label="Account options" aria-expanded={open} onClick={() => setOpen(!open)}>
             <img key={avatarSrc} src={avatarSrc} alt="avatar" className="nav-avatar" />
-          </div>
+          </button>
 
           {open && (
             <div className="dropdown">
@@ -136,7 +150,7 @@ export default function Navbar() {
                 <input
                   type="file"
                   accept="image/png, image/jpeg, image/jpg"
-                  hidden
+                  className="avatar-file"
                   disabled={uploading}
                   onChange={(e) => { setOpen(false); handleImageChange(e); }}
                 />
@@ -148,6 +162,7 @@ export default function Navbar() {
             </div>
           )}
         </div>
+        </div>
       </nav>
 
       <nav className="mobile-bottom-nav">
@@ -156,15 +171,15 @@ export default function Navbar() {
         </Link>
 
         <Link to="/quizzes"  className={`mobile-nav-item ${isQuizActive() ? "active" : ""}`}>
-          <Brain size={20} /><span>QuizEngine</span>
+          <Brain size={20} /><span>Quiz</span>
         </Link>
 
         <Link to="/sgpa"     className={`mobile-nav-item ${isActive("/sgpa") ? "active" : ""}`}>
-          <Calculator size={20} /><span>GPA Calculator</span>
+          <Calculator size={20} /><span>GPA</span>
         </Link>
 
         <Link to="/internal" className={`mobile-nav-item ${isActive("/internal") ? "active" : ""}`}>
-          <ClipboardList size={20} /><span>Internal marks calculator</span>
+          <ClipboardList size={20} /><span>Internals</span>
         </Link>
       
       </nav>

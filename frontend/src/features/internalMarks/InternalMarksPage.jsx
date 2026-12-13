@@ -9,7 +9,7 @@ import "./InternalMarksPage.css";
 import { ClipboardCheck, BookOpen, FlaskConical, Wrench, Brain, Users, GraduationCap, Cpu } from "lucide-react";
 
 const PROGRAM_OPTIONS = [
-  { key: "cse", label: "BE CSE(General)", description: "", icon: GraduationCap },
+  { key: "cse", label: "BE CSE (General)", description: "", icon: GraduationCap },
   { key: "ait", label: "BE CSE (AIT)", description: "Data Science & AIML Specializations", icon: Cpu },
 ];
 

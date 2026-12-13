@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../../context/authValue";
+import "../styles/quizShell.css";
 import "./QuizPage.css";
 
 const QUESTION_COUNT = 10;
@@ -267,7 +268,7 @@ export default function QuizPage() {
             <span className="quiz-question-count">Question {current + 1} <span>/ {questions.length}</span></span>
           </div>
 
-          <div className={`quiz-timer ${timeLeft <= 10 ? "is-urgent" : ""}`}>
+          <div role="timer" className={`quiz-timer ${timeLeft <= 10 ? "is-urgent" : ""}`}>
             <Clock3 size={18} />
             {formatTime(timeLeft)}
           </div>
@@ -291,7 +292,7 @@ export default function QuizPage() {
           </div>
         )}
         {error && (
-          <div className="quiz-error">
+          <div className="quiz-error" role="alert">
             <Info size={18} />
             {error}
           </div>
@@ -303,13 +304,14 @@ export default function QuizPage() {
               <button
                 key={i}
                 onClick={() => handleToggleOption(i)}
+                aria-pressed={isSelected}
                 disabled={revealed}
                 className={`quiz-option ${multi ? "is-multi" : ""} ${!revealed && isSelected ? "is-selected" : ""}`}
               >
                 <span className={`quiz-option-indicator ${multi ? "checkbox" : "radio"}`}>
                   {isSelected ? <Check size={16} /> : multi ? <Square size={16} /> : null}
                 </span>
-                <span className="quiz-option-letter">{["A", "B", "C", "D"][i]}</span>
+                <span className="quiz-option-letter">{String.fromCharCode(65 + i)}</span>
                 <span style={{ flex: 1 }}>{opt}</span>
               </button>
             );

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import "./cgpa.css";
 import { Trash2, Plus, Calculator, RotateCcw, X, BarChart2, Eraser } from "lucide-react";
 
-const clamp = (val, min, max) => Math.min(Math.max(val, min), max);
+import { calculateCumulative } from "../../utils/gpa";
 
 function BarChart({ data }) {
   if (!data || data.length === 0) return null;
@@ -36,12 +36,12 @@ function BarChart({ data }) {
           <g key={t}>
             <line
               x1={48} y1={y} x2={W - 16} y2={y}
-              stroke="rgba(255,255,255,0.06)" strokeWidth="1"
+              stroke="var(--border-strong)" strokeWidth="1"
             />
             <text
               x={40} y={y + 4}
               textAnchor="end" fontSize="11"
-              fill="rgba(255,255,255,0.3)"
+              fill="var(--text-secondary)"
             >{t}</text>
           </g>
         );
@@ -72,12 +72,12 @@ function BarChart({ data }) {
             <text
               x={x + barW / 2} y={y - 7}
               textAnchor="middle" fontSize="11"
-              fontWeight="600" fill={color}
+              fontWeight="600" fill="var(--ink)"
             >{d.sgpa.toFixed(2)}</text>
             <text
               x={x + barW / 2} y={24 + chartH + 18}
               textAnchor="middle" fontSize="11"
-              fill="rgba(255,255,255,0.4)"
+              fill="var(--text-secondary)"
             >{d.label}</text>
           </g>
         );
@@ -86,12 +86,12 @@ function BarChart({ data }) {
       <line
         x1={48} y1={24 + (220 - 24 - 40)}
         x2={700 - 16} y2={24 + (220 - 24 - 40)}
-        stroke="rgba(255,255,255,0.1)" strokeWidth="1"
+        stroke="var(--border-strong)" strokeWidth="1"
       />
       <line
         x1={48} y1={24}
         x2={48} y2={24 + (220 - 24 - 40)}
-        stroke="rgba(255,255,255,0.1)" strokeWidth="1"
+        stroke="var(--border-strong)" strokeWidth="1"
       />
     </svg>
   );
@@ -177,26 +177,26 @@ function TargetSimulator() {
 
       <div className="sim-grid">
         <div className="sim-field">
-          <label className="form-label">Current CGPA</label>
-          <input className="form-input" type="number" step="0.01" min="0" max="10"
+          <label className="form-label" htmlFor="sim-current">Current CGPA</label>
+          <input id="sim-current" className="form-input" type="number" step="0.01" min="0" max="10"
             placeholder="e.g. 7.8" value={form.currentCGPA || ""}
             onChange={(e) => set("currentCGPA", e.target.value)} />
         </div>
         <div className="sim-field">
-          <label className="form-label">Completed Credits</label>
-          <input className="form-input" type="number" step="1" min="0"
+          <label className="form-label" htmlFor="sim-completed">Completed Credits</label>
+          <input id="sim-completed" className="form-input" type="number" step="1" min="0"
             placeholder="e.g. 80" value={form.completedCredits || ""}
             onChange={(e) => set("completedCredits", e.target.value)} />
         </div>
         <div className="sim-field">
-          <label className="form-label">Target CGPA</label>
-          <input className="form-input" type="number" step="0.01" min="0" max="10"
+          <label className="form-label" htmlFor="sim-target">Target CGPA</label>
+          <input id="sim-target" className="form-input" type="number" step="0.01" min="0" max="10"
             placeholder="e.g. 8.2" value={form.targetCGPA || ""}
             onChange={(e) => set("targetCGPA", e.target.value)} />
         </div>
         <div className="sim-field">
-          <label className="form-label">Next Semester Credits</label>
-          <input className="form-input" type="number" step="1" min="0"
+          <label className="form-label" htmlFor="sim-next">Next Semester Credits</label>
+          <input id="sim-next" className="form-input" type="number" step="1" min="0"
             placeholder="e.g. 22" value={form.nextCredits || ""}
             onChange={(e) => set("nextCredits", e.target.value)} />
         </div>
@@ -280,18 +280,9 @@ export default function CGPA({ sgpaList, removeSGPA }) {
   ];
 
   const calculateCGPA = () => {
-    let totalPoints = 0, totalCredits = 0;
-    allSemesters.forEach((sem) => {
-      const sgpa    = clamp(Number(sem.sgpa), 0, 10);
-      const credits = clamp(Number(sem.credits), 0, 200);
-      if (sgpa > 0 && credits > 0) {
-        totalPoints  += sgpa * credits;
-        totalCredits += credits;
-      }
-    });
-    if (totalCredits === 0) { setResult("invalid"); return; }
-
-    const cgpa = parseFloat((totalPoints / totalCredits).toFixed(2));
+    const summary = calculateCumulative(allSemesters);
+    if (!summary) { setResult("invalid"); return; }
+    const { cgpa, history: newHistory } = summary;
     setResult(cgpa);
 
     if (cgpa !== prevCGPA.current) {
@@ -300,12 +291,6 @@ export default function CGPA({ sgpaList, removeSGPA }) {
       prevCGPA.current = cgpa;
     }
 
-    const newHistory = allSemesters
-      .filter((s) => Number(s.sgpa) > 0 && Number(s.credits) > 0)
-      .map((s, i) => ({
-        label: s.label || `Sem ${i + 1}`,
-        sgpa: parseFloat(Number(s.sgpa).toFixed(2)),
-      }));
     setHistory(newHistory);
   };
 
@@ -315,7 +300,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
   };
 
   const cgpaRating =
-    !result || result === "invalid" ? null :
+    result === null || result === "invalid" ? null :
     result >= 9 ? "Outstanding" :
     result >= 8 ? "Excellent"   :
     result >= 7 ? "Good"        :
@@ -326,7 +311,13 @@ export default function CGPA({ sgpaList, removeSGPA }) {
       <div className="cgpa-card card card-panel">
         <div className="card-header">
           <div>
-            <h2 className="text-headline">Add SGPA and total credits for each semester</h2>
+            <h2 className="text-headline">Add SGPA and graded credits for each semester</h2>
+            {sgpaList.some((sem) => !sem.gradedCreditsOnly) && (
+              <p className="text-body-sm" role="note">
+                Check older saved semesters. If they included Qualified or ungraded subjects,
+                remove those semesters and add them again from the SGPA calculator.
+              </p>
+            )}
           </div>
         </div>
 
@@ -349,6 +340,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
               <input
                 className="form-input"
                 type="number" min="0" max="10" step="0.01"
+                aria-label={`${sem.label} SGPA`}
                 placeholder="SGPA"
                 value={sem.sgpa}
                 readOnly={isAuto}
@@ -362,6 +354,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
                 type="number"
                 min="0"
                 step="1"
+                aria-label={`${sem.label} Credits`}
                 placeholder="Credits"
                 value={sem.credits}
                 readOnly={isAuto}
@@ -373,7 +366,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
               <button
                 className="btn-icon-delete"
                 onClick={() => isAuto ? removeSGPA(sem.id) : deleteManual(sem.originalIndex)}
-                title="Remove" aria-label="Remove semester"
+                title="Remove" aria-label={`Remove ${sem.label}`}
               >
                 <Trash2 size={16} />
               </button>
@@ -399,7 +392,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
           </button>
         </div>
 
-        {result && (
+        {result !== null && (
           <div className={`cgpa-result-card card card-mini ${animResult ? "result-pop" : ""}`}>
             {result === "invalid" ? (
               <p className="cgpa-error" style={{ color: "var(--danger)", margin: 0 }}>
@@ -424,7 +417,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
           </div>
         )}
 
-        {history.length >= 1 && result && result !== "invalid" && (
+        {history.length >= 1 && result !== null && result !== "invalid" && (
           <div className="bar-chart-wrap card card-mini" style={{ marginTop: "var(--space-lg)" }}>
             <div className="bar-chart-header">
               <span className="bar-chart-title">SGPA per Semester</span>

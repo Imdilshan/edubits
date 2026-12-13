@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect } from "react";
-import { X, Download, Maximize2, Minimize2 } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { ArrowLeftRight, X, Download, Maximize2, Minimize2 } from "lucide-react";
 import "./PdfViewer.css";
 
 const getAttachmentUrl = (sourceUrl) =>
@@ -24,82 +24,82 @@ export default function PdfViewer({
     a.click();
   }, [url, title]);
 
-  // Hooks must run on every render, so this sits above the early return.
+  const dialog = useRef(null);
   useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [isOpen, onClose]);
+    if (!isOpen) return;
+    const panel = dialog.current;
+    panel.showModal();
+    return () => panel.close();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const nextVariant = variant === "questions" ? "Solution" : "Questions";
   return (
-    <div className={`pdf-viewer-overlay ${isFullscreen ? "fullscreen" : ""}`} onClick={onClose}>
-      <div className="pdf-viewer-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="pdf-viewer-header">
-          <div className="pdf-viewer-title">
-            <span>{title}</span>
-            {variant && (
-              <span className={`pdf-variant-badge ${variant}`}>{variant}</span>
-            )}
-          </div>
-          <div className="pdf-viewer-actions">
-            {linkedUrl && onToggleVariant && (
-              <button
-                className="pdf-action-btn"
-                onClick={onToggleVariant}
-                title={`Switch to ${variant === "questions" ? "solution" : "questions"}`}
-              >
-                🔄 {variant === "questions" ? "Solution" : "Questions"}
-              </button>
-            )}
-            <button className="pdf-action-btn" onClick={handleDownload} title="Download">
-              <Download size={16} />
-            </button>
+    <dialog
+      ref={dialog}
+      className={`pdf-viewer-panel${isFullscreen ? " fullscreen" : ""}`}
+      aria-label={title || "PDF preview"}
+      onCancel={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="pdf-viewer-header">
+        <div className="pdf-viewer-title">
+          <span title={title}>{title || "PDF"}</span>
+          {variant && (
+            <span className={`pdf-variant-badge ${variant}`}>{variant}</span>
+          )}
+        </div>
+        <div className="pdf-viewer-actions">
+          {linkedUrl && onToggleVariant && (
             <button
               className="pdf-action-btn"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+              onClick={() => { setError(null); onToggleVariant(); }}
+              aria-label={`Switch to ${nextVariant}`}
             >
-              {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              <ArrowLeftRight size={16} /> <span>{nextVariant}</span>
             </button>
-            <button className="pdf-action-btn pdf-close-btn" onClick={onClose} title="Close">
-              <X size={18} />
-            </button>
-          </div>
+          )}
+          <button className="pdf-action-btn" onClick={handleDownload} title="Download" aria-label="Download PDF">
+            <Download size={16} />
+          </button>
+          <button
+            className="pdf-action-btn"
+            onClick={() => setIsFullscreen(!isFullscreen)}
+            aria-pressed={isFullscreen}
+            title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          >
+            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
+          <button className="pdf-action-btn pdf-close-btn" onClick={onClose} title="Close" aria-label="Close PDF">
+            <X size={18} />
+          </button>
         </div>
-
-        {error && (
-          <div className="pdf-viewer-error">
-            <p>Failed to load PDF: {error}</p>
-            <button type="button" onClick={() => setError(null)}>Retry</button>
-            <a href={getAttachmentUrl(url)} download={`${title || "document"}.pdf`}>
-              Download PDF
-            </a>
-          </div>
-        )}
-
-        {!error && (
-          <div className="pdf-viewer-content">
-            <iframe
-              key={url}
-              title={`${title || "PDF"} preview`}
-              src={url}
-              className="pdf-viewer-frame"
-              onError={() => setError("The browser could not display this PDF.")}
-            />
-          </div>
-        )}
       </div>
-    </div>
+
+      {error && (
+        <div className="pdf-viewer-error">
+          <p>Failed to load PDF: {error}</p>
+          <button type="button" onClick={() => setError(null)}>Retry</button>
+          <a href={getAttachmentUrl(url)} download={`${title || "document"}.pdf`}>
+            Download PDF
+          </a>
+        </div>
+      )}
+
+      {!error && (
+        <div className="pdf-viewer-content">
+          <iframe
+            key={url}
+            title={`${title || "PDF"} preview`}
+            src={url}
+            className="pdf-viewer-frame"
+            onError={() => setError("The browser could not display this PDF.")}
+          />
+        </div>
+      )}
+    </dialog>
   );
 }

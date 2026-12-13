@@ -14,11 +14,13 @@ export default function AuthCallback() {
       .then((data) => {
         if (!active || !data.user) return;
         login(data);
-        navigate("/tasks", { replace: true });
+        const destination = sessionStorage.getItem("edubits:after-oauth");
+        sessionStorage.removeItem("edubits:after-oauth");
+        navigate(["/resources", "/quizzes", "/sgpa", "/internal"].includes(destination) ? destination : "/resources", { replace: true });
       })
       .catch(() => { if (active) navigate("/login?error=oauth_failed", { replace: true }); });
     return () => { active = false; };
   }, [login, navigate]);
 
-  return <div className="route-loader" aria-label="Completing sign in" />;
+  return <div className="route-loader" role="status" aria-label="Completing sign in" />;
 }

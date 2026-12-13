@@ -38,10 +38,8 @@ Roles: `user` and `admin`. Admins upload and manage resources; everyone else con
 - Internal Marks calculator
 
 ### 4.2 In scope, not mandatory
-- Task Tracker — deadline-first rework. Scheduled last in the 15-day window; may slip without blocking the release.
 
 ### 4.3 Hidden for now
-- UG Life Tracker (Engineering Tracker)
 - Programming
 
 Both are removed from the homepage and navigation. Their code is left untouched.
@@ -60,8 +58,7 @@ Both are removed from the homepage and navigation. Their code is left untouched.
 - Sign in with Google on login and register, plus GitHub and Microsoft.
 - Tools split into two groups:
   - Popular / most used — Exam prep: Resources and QuizEngine
-  - Other tools — calculators and Task Tracker
-- Remove Engineering Tracker from the homepage.
+  - Other tools — calculators
 - Footer moves to a separate page, with a professional footer and components.
 - Onboarding for new users.
 
@@ -106,16 +103,10 @@ Both are removed from the homepage and navigation. Their code is left untouched.
 - Explain Hybrid, Theory and Practical subjects with example subject names.
 - Improve the overall look and feel.
 
-### 5.6 Task Tracker
-- Current implementation is messy and needs a full rework.
-- Deadline-first design.
-- Needed workflow: list pending tasks with deadlines, schedule work before each deadline, and see a clear "deadline near" or "deadline missed" indicator.
-- Kanban columns stay as a secondary view.
-
 ## 6. Cross-cutting requirements
 
 - **Auth:** email/password and Google OAuth, plus GitHub and Microsoft.
-- **Persistence:** anything that must persist (PYQ progress, notes, tasks) goes to MongoDB. SGPA/CGPA and Internal Marks stay client-side.
+- **Persistence:** anything that must persist (PYQ progress, notes) goes to MongoDB. SGPA/CGPA and Internal Marks stay client-side.
 - **Performance:** every route lazy-loaded; chunk and image size limits.
 - **Analytics:** capture active users and page views. Resource-level events are not tracked yet: subject open, paper open, variant switch, tab change, attempted toggle (`Feature.md` §8.1).
 
