@@ -5,8 +5,7 @@ import { communityUrl } from "./homeData";
 import "./homeFooter.css";
 
 const repository = "https://github.com/Imdilshan/edubits";
-const linkedin = import.meta.env.VITE_LINKEDIN_URL;
-const shareUrl = "https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fedubits0.vercel.app";
+const linkedin = "https://www.linkedin.com/in/mddilshan/";
 
 export default function HomeFooter() {
   return (
@@ -18,7 +17,7 @@ export default function HomeFooter() {
           <div>
             <h3>Follow Us</h3>
             <div className="ed-footer-social">
-              <a href={linkedin || shareUrl} aria-label={linkedin ? "Edubits on LinkedIn" : "Share Edubits on LinkedIn"}>
+              <a href={linkedin} aria-label="Md Dilshan on LinkedIn">
                 <LinkedInIcon aria-hidden="true" />
               </a>
               <a href={communityUrl} aria-label="Join Edubits on WhatsApp">
@@ -44,6 +43,7 @@ export default function HomeFooter() {
         </div>
         <p className="ed-footer-credit">Made with <Heart size={17} fill="currentColor" aria-label="love" role="img" /> by the <Link to="/about">Edubits Team</Link></p>
       </div>
+      <img className="ed-footer-mark" src="/images/edubits-squirrel.svg" alt="" />
     </footer>
   );
 }

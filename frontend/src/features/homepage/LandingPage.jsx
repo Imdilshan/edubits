@@ -1,5 +1,5 @@
 import HomeFooter from "./HomeFooter";
-import { ResourceShowcase, StudyPreview } from "./StudyPreview";
+import { ResourceShowcase, Squirrel, StudyPreview } from "./StudyPreview";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown, Menu, MessageCircle, Moon, Sun, X } from "lucide-react";
