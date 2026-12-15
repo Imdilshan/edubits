@@ -1,3 +1,4 @@
+import { ResourcesLogo, QuizLogo, GpaLogo, InternalMarksLogo } from "../ToolLogos";
 import { useToast } from "../../context/toastValue";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/authValue";
@@ -10,7 +11,6 @@ import { getTheme, toggleTheme } from "../../utils/theme";
 
 import {
   LogOut, Pencil, Image, Sun, Moon,
-  Calculator, ClipboardList, BookOpen, Brain,
 } from "lucide-react";
 
 export default function Navbar() {
@@ -108,7 +108,7 @@ export default function Navbar() {
         <div className="nav-center desktop-nav">
           <Link to="/resources" className={`nav-link ${isResActive() ? "active" : ""}`}>Resources</Link>
           <Link to="/quizzes"  className={`nav-link ${isQuizActive()        ? "active" : ""}`}>Quiz</Link>
-          <Link to="/sgpa"     className={`nav-link ${isActive("/sgpa")     ? "active" : ""}`}>GPA</Link>
+          <Link to="/sgpa"     className={`nav-link ${isActive("/sgpa")     ? "active" : ""}`}>SGPA</Link>
           <Link to="/internal" className={`nav-link ${isActive("/internal") ? "active" : ""}`}>Internals</Link>
         </div>
 
@@ -167,19 +167,19 @@ export default function Navbar() {
 
       <nav className="mobile-bottom-nav">
         <Link to="/resources" className={`mobile-nav-item ${isResActive() ? "active" : ""}`}>
-          <BookOpen size={20} /><span>Resources</span>
+          <ResourcesLogo size={24} /><span>Resources</span>
         </Link>
 
         <Link to="/quizzes"  className={`mobile-nav-item ${isQuizActive() ? "active" : ""}`}>
-          <Brain size={20} /><span>Quiz</span>
+          <QuizLogo size={24} /><span>Quiz</span>
         </Link>
 
         <Link to="/sgpa"     className={`mobile-nav-item ${isActive("/sgpa") ? "active" : ""}`}>
-          <Calculator size={20} /><span>GPA</span>
+          <GpaLogo size={24} /><span>SGPA</span>
         </Link>
 
         <Link to="/internal" className={`mobile-nav-item ${isActive("/internal") ? "active" : ""}`}>
-          <ClipboardList size={20} /><span>Internals</span>
+          <InternalMarksLogo size={24} /><span>Internals</span>
         </Link>
       
       </nav>

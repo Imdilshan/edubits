@@ -12,7 +12,7 @@ export default function HomeFooter() {
     <footer className="ed-footer">
       <div className="ed-footer-inner">
         <h2><Link to="/">Edubits</Link></h2>
-        <p>Find PYQs, practise for vivas and calculate your grades in one place.</p>
+        <p>Find PYQs, practise for vivas and calculate your grades.</p>
         <div className="ed-footer-columns">
           <div>
             <h3>Follow Us</h3>
@@ -25,7 +25,10 @@ export default function HomeFooter() {
               </a>
             </div>
             <h3>About Us</h3>
-            <Link to="/about">Team &amp; Contributors</Link>
+            <nav className="ed-footer-about" aria-label="About Us">
+              <Link to="/about#our-story">Our Story</Link>
+              <Link to="/team">Team &amp; Contributors</Link>
+            </nav>
           </div>
           <nav aria-label="Get started">
             <h3>Get Started</h3>
@@ -41,7 +44,7 @@ export default function HomeFooter() {
             <a href={repository + "/issues"}>GitHub</a>
           </nav>
         </div>
-        <p className="ed-footer-credit">Made with <Heart size={17} fill="currentColor" aria-label="love" role="img" /> by the <Link to="/about">Edubits Team</Link></p>
+        <p className="ed-footer-credit">Made with <Heart size={17} fill="currentColor" aria-label="love" role="img" /> by the <Link to="/team">Edubits Team</Link></p>
       </div>
       <img className="ed-footer-mark" src="/images/edubits-squirrel.svg" alt="" />
     </footer>

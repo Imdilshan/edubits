@@ -167,7 +167,7 @@ function TargetSimulator() {
   };
 
   return (
-    <div className="simulator-card card card-panel">
+    <div className="simulator-card gpa-panel">
       <div className="card-header">
         <div>
           <h3 className="text-headline">CGPA Predictor</h3>
@@ -175,7 +175,7 @@ function TargetSimulator() {
         </div>
       </div>
 
-      <div className="sim-grid">
+      <div className="sim-grid" onChange={() => setResult(null)}>
         <div className="sim-field">
           <label className="form-label" htmlFor="sim-current">Current CGPA</label>
           <input id="sim-current" className="form-input" type="number" step="0.01" min="0" max="10"
@@ -207,7 +207,7 @@ function TargetSimulator() {
       </button>
 
       {result && (
-        <div className="sim-result card card-mini">
+        <div className="sim-result" role="status">
           {result.error ? (
             <p className="sim-error" style={{ color: "var(--danger)", margin: 0 }}>{result.error}</p>
           ) : (
@@ -235,16 +235,11 @@ export default function CGPA({ sgpaList, removeSGPA }) {
   const [manualSems, setManualSems] = useState(() => {
     try {
       const saved = localStorage.getItem("manualSems");
-      return saved ? JSON.parse(saved) : [
-        { sgpa: "7.2", credits: "21" },
-        { sgpa: "8.4", credits: "22" },
-      ];
+      if (saved) return JSON.parse(saved);
     } catch {
-      return [
-        { sgpa: "7.2", credits: "21" },
-        { sgpa: "8.4", credits: "22" },
-      ];
+      // Invalid local data should not prevent the calculator opening.
     }
+    return [{ sgpa: "", credits: "" }];
   });
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState(() => {
@@ -308,10 +303,11 @@ export default function CGPA({ sgpaList, removeSGPA }) {
 
   return (
     <div className="cgpa-outer">
-      <div className="cgpa-card card card-panel">
+      <div className="cgpa-card gpa-panel" onChange={() => setResult(null)}>
         <div className="card-header">
           <div>
-            <h2 className="text-headline">Add SGPA and graded credits for each semester</h2>
+            <h2 className="text-headline">Semester records</h2>
+            <p className="text-body-sm">Enter each semester’s SGPA and graded credits. Saved semesters appear here automatically.</p>
             {sgpaList.some((sem) => !sem.gradedCreditsOnly) && (
               <p className="text-body-sm" role="note">
                 Check older saved semesters. If they included Qualified or ungraded subjects,
@@ -335,7 +331,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
               className="cgpa-row"
               key={isAuto ? `auto-${sem.id}` : `manual-${sem.originalIndex}`}
             >
-              <span className="cgpa-sem-label">{sem.label}</span>
+              <span className="cgpa-sem-label">{sem.label}{isAuto && <small>Saved</small>}</span>
 
               <input
                 className="form-input"
@@ -365,7 +361,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
 
               <button
                 className="btn-icon-delete"
-                onClick={() => isAuto ? removeSGPA(sem.id) : deleteManual(sem.originalIndex)}
+                onClick={() => { setResult(null); if (isAuto) removeSGPA(sem.id); else deleteManual(sem.originalIndex); }}
                 title="Remove" aria-label={`Remove ${sem.label}`}
               >
                 <Trash2 size={16} />
@@ -376,7 +372,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
 
         <div className="cgpa-actions flex gap-sm flex-wrap">
           <button className="btn btn-primary btn-add-semester" onClick={addManual}>
-            <Plus size={16} /> Add Next Semester
+            <Plus size={16} /> Add semester
           </button>
           <button className="btn btn-success" onClick={calculateCGPA}>
             <Calculator size={16} /> Calculate CGPA
@@ -388,12 +384,12 @@ export default function CGPA({ sgpaList, removeSGPA }) {
             localStorage.removeItem("manualSems");
             localStorage.removeItem("semHistory");
           }}>
-            <Eraser size={16} /> Clear All
+            <Eraser size={16} /> Clear manual entries
           </button>
         </div>
 
         {result !== null && (
-          <div className={`cgpa-result-card card card-mini ${animResult ? "result-pop" : ""}`}>
+          <div role="status" className={`cgpa-result-card ${animResult ? "result-pop" : ""}`}>
             {result === "invalid" ? (
               <p className="cgpa-error" style={{ color: "var(--danger)", margin: 0 }}>
                 Please enter valid SGPA and credits for at least one semester.
@@ -418,7 +414,7 @@ export default function CGPA({ sgpaList, removeSGPA }) {
         )}
 
         {history.length >= 1 && result !== null && result !== "invalid" && (
-          <div className="bar-chart-wrap card card-mini" style={{ marginTop: "var(--space-lg)" }}>
+          <div className="bar-chart-wrap" style={{ marginTop: "var(--space-lg)" }}>
             <div className="bar-chart-header">
               <span className="bar-chart-title">SGPA per Semester</span>
               <button className="btn btn-tertiary btn-sm" onClick={clearHistory}>
@@ -429,8 +425,8 @@ export default function CGPA({ sgpaList, removeSGPA }) {
           </div>
         )}
 
-        <TargetSimulator />
       </div>
+      <TargetSimulator />
     </div>
   );
 }

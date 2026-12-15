@@ -250,6 +250,7 @@
 }
 
 .paper-pair-title {
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 600;
   margin: 0;

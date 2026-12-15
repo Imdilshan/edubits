@@ -7,21 +7,6 @@ const withoutUploader = (resource) => {
   return result;
 };
 
-const getPaperOrder = (tag = "") => {
-  const value = String(tag)
-    .trim()
-    .toUpperCase()
-    .replace(/[-_]/g, " ")
-    .replace(/\s+/g, " ");
-  if (/\bIMP(?:ORTANT)?\s*MST\s*1\b/.test(value)) return 1;
-  if (/\bMST\s*1\b/.test(value)) return 0;
-  if (/\bIMP(?:ORTANT)?\s*MST\s*2\b/.test(value)) return 3;
-  if (/\bMST\s*2\b/.test(value)) return 2;
-  if (/\bIMP(?:ORTANT)?\s*EST\b/.test(value)) return 5;
-  if (/\bEST\b/.test(value)) return 4;
-  return 6;
-};
-
 /**
  * Generate a unique key for linking question and solution PDFs.
  * Uses metadata to create a readable key when possible.
@@ -354,16 +339,6 @@ const listResources = async (req, res) => {
       .select("-uploadedBy")
       .lean();
 
-    if (type === "pyqs") {
-      resources.sort((a, b) => {
-        const rank = getPaperOrder(a.paperTag || a.title) - getPaperOrder(b.paperTag || b.title);
-        if (rank) return rank;
-        const order = (b.sortOrder || 0) - (a.sortOrder || 0);
-        if (order) return order;
-        return new Date(a.createdAt) - new Date(b.createdAt);
-      });
-    }
-
     return res.json({
       success: true,
       count: resources.length,
@@ -383,31 +358,19 @@ const listResources = async (req, res) => {
 const getResourcesSummary = async (_req, res) => {
   try {
     const rows = await Resource.aggregate([
-      { $match: { resourceType: "pyqs", isActive: true, variant: "questions", year: { $ne: null }, subject: { $ne: null }, cloudinaryPublicId: { $not: /^placeholder-/i }, url: { $not: /\/placeholder-/i } } },
-      { $group: { _id: { year: "$year", subject: "$subject" }, papers: { $push: { paperKey: "$paperKey", paperTag: "$paperTag", title: "$title", createdAt: "$createdAt" } } } },
+      { $match: { resourceType: { $in: ["pyqs", "notes", "playlist"] }, isActive: true, year: { $ne: null }, subject: { $ne: null }, cloudinaryPublicId: { $not: /^placeholder-/i }, url: { $not: /\/placeholder-/i } } },
+      { $group: { _id: { year: "$year", subject: "$subject" }, papers: { $push: { resourceType: "$resourceType", variant: "$variant", paperKey: "$paperKey", _id: "$_id" } } } },
       { $sort: { "_id.year": 1, "_id.subject": 1 } },
     ]);
     const years = {};
     const subjects = {};
     for (const row of rows) {
       const { year, subject } = row._id;
-      // Match SubjectPage's slot logic: separate uploads for the same paper
-      // tag are duplicates, and only the latest upload represents that paper.
-      const normalizeTag = (value) => String(value || "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .replace(/^IMPORTANT/, "IMP");
-      const distinctPapers = new Map();
-      for (const paper of row.papers) {
-        const tag = normalizeTag(paper.paperTag || paper.title);
-        if (!tag) continue;
-        const current = distinctPapers.get(tag);
-        if (!current || new Date(paper.createdAt || 0) >= new Date(current.createdAt || 0)) {
-          distinctPapers.set(tag, paper);
-        }
-      }
-      const paperKeys = [...distinctPapers.values()].map(({ paperKey }) => paperKey).filter(Boolean);
-      const count = paperKeys.length;
+      const papers = row.papers.filter((paper) => paper.resourceType === "pyqs");
+      const count = new Set(papers.map((paper) => paper.paperKey || String(paper._id))).size;
+      const paperKeys = [...new Set(papers
+        .filter((paper) => paper.variant !== "solution" && paper.paperKey)
+        .map((paper) => paper.paperKey))];
       years[year] = (years[year] || 0) + count;
       (subjects[year] ||= []).push({ subject, count, paperKeys });
     }

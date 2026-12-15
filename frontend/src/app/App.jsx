@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation, useMatch } from "react-router-dom";
 import { useAuth } from "../context/authValue";
 import LandingPage, { SupportPage } from "../features/homepage/LandingPage";
+import ResourcesPage from "../features/resources/pages/ResourcesPage";
 import HomePage from "../features/homepage/HomePage";
 import OnboardingModal from "../features/onboarding/OnboardingModal";
 
@@ -15,7 +16,6 @@ const AdminUpload = lazy(() => import("../pages/AdminUpload"));
 const AdminRoute = lazy(() => import("../components/layout/AdminRoute"));
 
 // Phase 3: Resources pages
-const ResourcesPage = lazy(() => import("../features/resources/pages/ResourcesPage"));
 const YearPage = lazy(() => import("../features/resources/pages/YearPage"));
 const SubjectPage = lazy(() => import("../features/resources/pages/SubjectPage"));
 const ResourcesLayout = lazy(() => import("../features/resources/ResourcesLayout"));
@@ -26,6 +26,7 @@ const ResultsPage = lazy(() => import("../features/quiz/pages/ResultsPage"));
 const LeaderboardPage = lazy(() => import("../features/quiz/pages/LeaderboardPage"));
 const HistoryPage = lazy(() => import("../features/quiz/pages/HistoryPage"));
 
+const TeamPage = lazy(() => import("../features/about/TeamPage"));
 const AboutPage = lazy(() => import("../features/about/AboutPage"));
 
 function AppInner() {
@@ -53,8 +54,8 @@ function AppInner() {
               <Route path="/pyqs" element={<Navigate to="/resources" replace />} />
 
               {/* Phase 3: Resources */}
+              <Route path="/resources" element={<ResourcesPage />} />
               <Route path="/resources" element={<ResourcesLayout />}>
-                <Route index element={<ResourcesPage />} />
                 <Route path=":year" element={<YearPage />} />
                 <Route path=":year/:subject" element={<SubjectPage />} />
               </Route>
@@ -70,6 +71,7 @@ function AppInner() {
               <Route path="/quizzes/history" element={<HistoryPage />} />
 
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/team" element={<TeamPage />} />
 
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/login"    element={<Navigate to="/" />} />
@@ -88,6 +90,7 @@ function AppInner() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/team" element={<TeamPage />} />
         <Route path="/login"    element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/auth/callback" element={<AuthCallback />} />

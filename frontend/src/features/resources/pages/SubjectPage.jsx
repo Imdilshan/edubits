@@ -1,7 +1,9 @@
+import { ResourcesLogo } from "../../../components/ToolLogos";
+import { subjectLabel } from "../yearSubjects";
+import { groupPapers } from "../papers";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
-  Layers,
   FileText,
   BookOpen,
   BadgeCheck,
@@ -97,55 +99,25 @@ export default function SubjectPage() {
     }
   };
 
-  // Group PYQs by paperKey
-  const paperPairs = useMemo(() => {
-    const pairs = {};
-    pyqs.forEach((p) => {
-      if (!pairs[p.paperKey]) pairs[p.paperKey] = {};
-      pairs[p.paperKey][p.variant] = p;
-    });
-    const slots = ["MST 1", "IMP MST 1", "MST 2", "IMP MST 2", "EST", "IMP EST"];
-    const normalizeTag = (value) => String(value || "")
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "")
-      .replace(/^IMPORTANT/, "IMP");
-    const bySlot = new Map();
-    Object.entries(pairs).forEach(([paperKey, variants]) => {
-      const paper = variants.questions || variants.solution;
-      if (!paper) return;
-      const normalizedTag = normalizeTag(paper.paperTag || paper.title);
-      const slot = slots.find((candidate) => normalizeTag(candidate) === normalizedTag);
-      const existing = bySlot.get(slot);
-      const uploadedAt = new Date(paper.createdAt || 0).getTime();
-      const existingPaper = existing?.questions || existing?.solution;
-      const existingAt = new Date(existingPaper?.createdAt || 0).getTime();
-      if (slot && (!existing || uploadedAt >= existingAt)) bySlot.set(slot, {
-        paperKey,
-        questions: variants.questions,
-        solution: variants.solution,
-      });
-    });
-    return slots.map((slot) => ({ slot, ...(bySlot.get(slot) || {}) }));
-  }, [pyqs]);
+  const paperPairs = useMemo(() => groupPapers(pyqs), [pyqs]);
 
   if (loading) return <div className="resources-loading"><Loader2 className="spin" size={32} /> Loading resources…</div>;
   if (error) return <div className="resources-error"><AlertCircle size={32} /> {error} <button onClick={loadData}>Retry</button></div>;
 
   const renderPyqsTab = () => (
     <div className="resources-tab-content">
-      {paperPairs.some(({ questions, solution }) => questions || solution) ? (
+      {paperPairs.length > 0 ? (
       <div className="paper-pairs-grid">
-        {paperPairs.map(({ slot, paperKey, questions, solution }) => {
-            if (!questions && !solution) return null;
+        {paperPairs.map(({ id, paperKey, questions, solution }) => {
+            const { title, paperTag } = questions || solution;
             const progress = progressMap[paperKey] || { attempted: false };
             return (
-              <div key={slot} className="paper-pair-card">
+              <div key={id} className="paper-pair-card">
                 <div className="paper-pair-header">
-                  <h4 className="paper-pair-title">{slot}</h4>
-                  <span className={`paper-tag ${progress.attempted ? "attempted" : ""}`}>
-                    {(questions || solution).paperTag || slot}
-                    {progress.attempted && <CheckSquare size={14} />}
-                  </span>
+                  <h4 className="paper-pair-title">{title || paperTag || "Untitled paper"}</h4>
+                  {paperTag && title && paperTag !== title && (
+                    <span className="paper-tag">{paperTag}</span>
+                  )}
                 </div>
 
                 <div className={`paper-pair-pdfs ${questions && solution ? "" : "paper-pair-pdfs-single"}`}>
@@ -186,7 +158,7 @@ export default function SubjectPage() {
                   )}
                 </div>
 
-                {questions && (
+                {questions && paperKey && (
                   <div className="paper-pair-actions">
                     <button
                       className={`attempt-btn ${progress.attempted ? "done" : ""}`}
@@ -294,8 +266,8 @@ export default function SubjectPage() {
       <header className="resources-header subject-page-header">
         <div className="header-content">
           <h1>
-            <Layers size={28} />
-            {decodedSubject}
+            <ResourcesLogo size={36} />
+            {subjectLabel(decodedYear, decodedSubject)}
           </h1>
           <span className="year-badge">{decodedYear}</span>
         </div>

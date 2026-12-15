@@ -1,7 +1,8 @@
+import { QuizLogo } from "../../../components/ToolLogos";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
-import { BrainCircuit, Layers3, Lock, Unlock, CheckCircle2, GraduationCap, BookOpen } from "lucide-react";
+import { Layers3, Lock, Unlock, CheckCircle2, GraduationCap, BookOpen } from "lucide-react";
 import "../styles/quizShell.css";
 import "./TopicsPage.css";
 
@@ -67,7 +68,7 @@ export default function TopicsPage() {
       <div className="quiz-page-header">
         <div>
           <h1 className="quiz-page-title">
-            <BrainCircuit size={34} strokeWidth={2} />
+            <QuizLogo />
             QuizEngine
           </h1>
         </div>

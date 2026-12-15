@@ -1,30 +1,32 @@
-import { Layers, BrainCircuit, GraduationCap, ClipboardList } from "lucide-react";
+import { ResourcesLogo, QuizLogo, GpaLogo, InternalMarksLogo } from "../../components/ToolLogos";
 
 export const featuredTools = [
   {
     href: "/resources",
-    icon: Layers,
+    icon: ResourcesLogo,
     name: "Resources",
-    desc: "Notes, PYQs & Playlists",
+    desc: "Find past papers, notes and playlists by subject.",
+    action: "Browse resources",
   },
   {
     href: "/quizzes",
-    icon: BrainCircuit,
+    icon: QuizLogo,
     name: "QuizEngine",
-    desc: "Topic-wise practice and review",
+    desc: "Practise by topic and review your answers.",
+    action: "Explore quizzes",
   },
 ];
 
 export const otherTools = [
   {
     href: "/sgpa",
-    icon: GraduationCap,
+    icon: GpaLogo,
     name: "GPA Calculator",
     desc: "Calculate SGPA & CGPA",
   },
   {
     href: "/internal",
-    icon: ClipboardList,
+    icon: InternalMarksLogo,
     name: "Internal Marks Calculator",
     desc: "Calculate internal marks for each subject",
   },

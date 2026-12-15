@@ -8,7 +8,6 @@ import {
 } from "../../../services/resourceService";
 
 const RESOURCE_TYPE_LABELS = {
-  pyqs: "PYQ (Previous Year Question Paper)",
   notes: "Notes",
   playlist: "Playlist",
   pdf: "PDF (other)",
@@ -43,20 +42,20 @@ const SUBJECT_OPTIONS = [
 ];
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState("paper-pair");
+  const [activeTab, setActiveTab] = useState("pyqs");
   const [status, setStatus] = useState("idle");
   const [progress, setProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  // Paper Pair form state
-  const [ppTitle, setPpTitle] = useState("");
+  const [papers, setPapers] = useState([]);
+  const nextId = useRef(0);
+  const editPaper = (id, fields) => {
+    setPapers(items => items.map(item => item.id === id ? { ...item, ...fields } : item));
+  };
   const [ppSubject, setPpSubject] = useState("");
   const [ppYear, setPpYear] = useState("");
   const [ppSemester, setPpSemester] = useState("");
-  const [ppPaperTag, setPpPaperTag] = useState("");
-  const [ppQuestionsFile, setPpQuestionsFile] = useState(null);
-  const [ppSolutionFile, setPpSolutionFile] = useState(null);
 
   // Single file form state
   const [sfFile, setSfFile] = useState(null);
@@ -65,7 +64,6 @@ export default function AdminDashboard() {
   const [sfSubject, setSfSubject] = useState("");
   const [sfYear, setSfYear] = useState("");
   const [sfSemester, setSfSemester] = useState("");
-  const [sfPaperTag, setSfPaperTag] = useState("");
   const [sfPlaylistUrl, setSfPlaylistUrl] = useState("");
   const [sfDescription, setSfDescription] = useState("");
 
@@ -75,22 +73,15 @@ export default function AdminDashboard() {
   const [qjMode, setQjMode] = useState("viva");
 
   const fileInputRefs = {
-    ppQuestions: useRef(null),
-    ppSolution: useRef(null),
     sfFile: useRef(null),
     qjFile: useRef(null),
   };
 
-  const resetPaperPair = () => {
-    setPpTitle("");
+  const resetPapers = () => {
+    setPapers([]);
     setPpSubject("");
     setPpYear("");
     setPpSemester("");
-    setPpPaperTag("");
-    setPpQuestionsFile(null);
-    setPpSolutionFile(null);
-    if (fileInputRefs.ppQuestions.current) fileInputRefs.ppQuestions.current.value = "";
-    if (fileInputRefs.ppSolution.current) fileInputRefs.ppSolution.current.value = "";
   };
 
   const resetSingleFile = () => {
@@ -99,7 +90,6 @@ export default function AdminDashboard() {
     setSfSubject("");
     setSfYear("");
     setSfSemester("");
-    setSfPaperTag("");
     setSfPlaylistUrl("");
     setSfDescription("");
     if (fileInputRefs.sfFile.current) fileInputRefs.sfFile.current.value = "";
@@ -112,36 +102,32 @@ export default function AdminDashboard() {
     if (fileInputRefs.qjFile.current) fileInputRefs.qjFile.current.value = "";
   };
 
-  const handlePaperPairSubmit = async (e) => {
+  const handlePapersSubmit = async (e) => {
     e.preventDefault();
-    if (!ppQuestionsFile || !ppSolutionFile) return setErrorMsg("Both PDF files are required.");
-    if (!ppTitle) return setErrorMsg("Title is required.");
-    if (!ppSubject) return setErrorMsg("Subject is required.");
-    if (!ppYear) return setErrorMsg("Year is required.");
-    if (!ppPaperTag) return setErrorMsg("Paper Tag is required.");
-
     setErrorMsg("");
     setSuccessMsg("");
+    if (!papers.length) return setErrorMsg("Choose at least one question PDF.");
+    if (papers.some(p => !p.title.trim())) return setErrorMsg("Give each paper a title.");
     setStatus("uploading");
     setProgress(0);
-
+    let completed = 0;
     try {
-      const result = await uploadPaperPair(
-        [ppQuestionsFile, ppSolutionFile],
-        {
-          title: ppTitle,
-          subject: ppSubject,
-          year: ppYear,
-          semester: ppSemester ? Number(ppSemester) : undefined,
-          paperTag: ppPaperTag,
-        },
-        setProgress
-      );
+      for (const { file, title, solution } of papers) {
+        const metadata = {
+          title: title.trim(), subject: ppSubject, year: ppYear, semester: ppSemester || undefined,
+        };
+        const report = pct => setProgress(Math.round((completed * 100 + pct) / papers.length));
+        if (solution) await uploadPaperPair([file, solution], metadata, report);
+        else await uploadResource(file, { ...metadata, resourceType: "pyqs" }, report);
+        completed++;
+      }
       setStatus("success");
-      setSuccessMsg(`Paper pair uploaded! Paper Key: ${result.paperKey}`);
-      resetPaperPair();
+      setSuccessMsg(completed === 1 ? "Paper uploaded." : completed + " papers uploaded.");
+      resetPapers();
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || err.message || "Upload failed.");
+      setPapers(papers.slice(completed));
+      const reason = err.response?.data?.message || err.response?.data?.error || err.message || "Upload failed.";
+      setErrorMsg(papers[completed].file.name + " — " + reason + " Retry the remaining papers.");
       setStatus("error");
     }
   };
@@ -166,7 +152,6 @@ export default function AdminDashboard() {
         subject: sfSubject || undefined,
         year: sfYear || undefined,
         semester: sfSemester ? Number(sfSemester) : undefined,
-        paperTag: sfPaperTag || undefined,
         description: sfDescription || undefined,
       };
       const resource = sfResourceType === "playlist"
@@ -241,134 +226,106 @@ export default function AdminDashboard() {
     }
   };
 
-  const renderPaperPairTab = () => (
-    <form onSubmit={handlePaperPairSubmit} style={styles.form}>
-      <h3 style={styles.sectionTitle}>Upload PYQ Paper Pair (Questions + Solution)</h3>
-      <p style={styles.helpText}>
-        Select the questions PDF first and its solution PDF second. Choose one of the six paper slots; both files will appear together in Resources. If PDFs upload but do not open, enable PDF delivery in Cloudinary Settings → Security.
-      </p>
+  const renderPyqsTab = () => (
+    <form onSubmit={handlePapersSubmit} style={styles.form}>
+      <fieldset disabled={status === "uploading"} style={{ ...styles.form, border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <legend style={styles.sectionTitle}>Upload PYQs</legend>
+        <p style={styles.helpText}>Choose one or more papers for this subject. Edit each title and attach a solution if available. The server allows 10 upload requests every 15 minutes.</p>
 
-      <label style={styles.label} htmlFor="upload-title">Title *</label>
-      <input id="upload-title"
-        style={styles.input}
-        type="text"
-        placeholder="e.g. MST 1"
-        value={ppTitle}
-        onChange={(e) => setPpTitle(e.target.value)}
-        required
-      />
-
-      <label style={styles.label} htmlFor="upload-subject">Subject *</label>
-      <select id="upload-subject"
-        style={styles.input}
-        value={ppSubject}
-        onChange={(e) => setPpSubject(e.target.value)}
-        required
-      >
-        <option value="">Select subject</option>
-        {SUBJECT_OPTIONS.map((s) => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
-
-      <div style={styles.row}>
-        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-          <label style={styles.label} htmlFor="upload-year">Year *</label>
-          <select id="upload-year"
-            style={styles.input}
-            value={ppYear}
-            onChange={(e) => setPpYear(e.target.value)}
-            required
-          >
-            <option value="">Select year</option>
-            {YEAR_OPTIONS.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </div>
-        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-          <label style={styles.label} htmlFor="upload-semester">Semester</label>
-          <input id="upload-semester"
-            style={styles.input}
-            type="number"
-            min="1" max="8"
-            placeholder="e.g. 3"
-            value={ppSemester}
-            onChange={(e) => setPpSemester(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <label style={styles.label} htmlFor="upload-paper-slot">Paper Slot *</label>
-      <select id="upload-paper-slot"
-        style={styles.input}
-        value={ppPaperTag}
-        onChange={(e) => setPpPaperTag(e.target.value)}
-        required
-      >
-        <option value="">Select paper slot</option>
-        {["MST 1", "IMP MST 1", "MST 2", "IMP MST 2", "EST", "IMP EST"].map((tag) => (
-          <option key={tag} value={tag}>{tag}</option>
-        ))}
-      </select>
-
-      <div style={styles.fileGroup}>
-        <div style={styles.fileInputWrapper}>
-          <label style={styles.label} htmlFor="upload-questions-pdf">Questions PDF *</label>
-          <input id="upload-questions-pdf"
-            ref={fileInputRefs.ppQuestions}
-            style={styles.fileInput}
-            type="file"
-            accept="application/pdf"
-            onChange={(e) => setPpQuestionsFile(e.target.files[0] || null)}
-            required
-          />
-          {ppQuestionsFile && (
-            <p style={styles.fileInfo}>
-              {ppQuestionsFile.name} — {(ppQuestionsFile.size / 1024 / 1024).toFixed(2)} MB
-            </p>
-          )}
-        </div>
-        <div style={styles.fileInputWrapper}>
-          <label style={styles.label} htmlFor="upload-solution-pdf">Solution PDF *</label>
-          <input id="upload-solution-pdf"
-            ref={fileInputRefs.ppSolution}
-            style={styles.fileInput}
-            type="file"
-            accept="application/pdf"
-            onChange={(e) => setPpSolutionFile(e.target.files[0] || null)}
-            required
-          />
-          {ppSolutionFile && (
-            <p style={styles.fileInfo}>
-              {ppSolutionFile.name} — {(ppSolutionFile.size / 1024 / 1024).toFixed(2)} MB
-            </p>
-          )}
-        </div>
-      </div>
-
-      {status === "uploading" && (
-        <div className="upload-progress">
-          <progress aria-label="Upload progress" value={progress} max="100" />
-          <span>{progress}%</span>
-        </div>
-      )}
-
-      {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
-      {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
-
-      <div style={styles.actions}>
-        <button type="button" style={styles.btnSecondary} onClick={resetPaperPair}>
-          Reset
-        </button>
-        <button
-          type="submit"
-          style={status === "uploading" ? styles.btnDisabled : styles.btnPrimary}
-          disabled={status === "uploading"}
+        <label style={styles.label} htmlFor="upload-subject">Subject *</label>
+        <select id="upload-subject"
+          style={styles.input}
+          value={ppSubject}
+          onChange={(e) => setPpSubject(e.target.value)}
+          required
         >
-          {status === "uploading" ? `Uploading… ${progress}%` : "Upload Paper Pair"}
-        </button>
-      </div>
+          <option value="">Select subject</option>
+          {SUBJECT_OPTIONS.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+
+        <div style={styles.row}>
+          <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+            <label style={styles.label} htmlFor="upload-year">Year *</label>
+            <select id="upload-year"
+              style={styles.input}
+              value={ppYear}
+              onChange={(e) => setPpYear(e.target.value)}
+              required
+            >
+              <option value="">Select year</option>
+              {YEAR_OPTIONS.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+            <label style={styles.label} htmlFor="upload-semester">Semester</label>
+            <input id="upload-semester"
+              style={styles.input}
+              type="number"
+              min="1" max="8"
+              placeholder="e.g. 3"
+              value={ppSemester}
+              onChange={(e) => setPpSemester(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <label style={styles.label} htmlFor="papers">Question PDFs *</label>
+        <input id="papers" type="file" multiple accept=".pdf,application/pdf" style={styles.fileInput}
+          onChange={e => {
+            const added = Array.from(e.target.files, file => ({
+              id: nextId.current++, file, title: file.name.replace(/\.pdf$/i, "").slice(0, 200),
+            }));
+            setPapers([...papers, ...added]);
+            setErrorMsg("");
+            setSuccessMsg("");
+            e.target.value = "";
+          }} />
+        {papers.map(({ id, file, title, solution }) => (
+          <div key={id} style={styles.fileInputWrapper}>
+            <p style={styles.fileInfo}>{file.name}</p>
+            <label style={styles.label} htmlFor={"title-" + id}>Paper title *</label>
+            <input id={"title-" + id} style={styles.input} value={title} required maxLength={200}
+              onChange={e => editPaper(id, { title: e.target.value })} />
+            <label style={styles.label} htmlFor={"solution-" + id}>Solution PDF (optional)</label>
+            <input id={"solution-" + id} type="file" style={styles.fileInput} accept=".pdf,application/pdf"
+              onChange={e => {
+                editPaper(id, { solution: e.target.files[0] });
+                e.target.value = "";
+              }} />
+            {solution && <button type="button" style={styles.btnSecondary}
+              onClick={() => editPaper(id, { solution: null })}>Remove solution · {solution.name}</button>}
+            <button type="button" style={styles.btnSecondary} aria-label={"Remove " + file.name}
+              onClick={() => setPapers(papers.filter(p => p.id !== id))}>Remove paper</button>
+          </div>
+        ))}
+
+        {status === "uploading" && (
+          <div className="upload-progress">
+            <progress aria-label="Upload progress" value={progress} max="100" />
+            <span>{progress}%</span>
+          </div>
+        )}
+
+        {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
+        {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
+
+        <div style={styles.actions}>
+          <button type="button" style={styles.btnSecondary} onClick={resetPapers}>
+            Reset
+          </button>
+          <button
+            type="submit"
+            style={status === "uploading" ? styles.btnDisabled : styles.btnPrimary}
+            disabled={status === "uploading"}
+          >
+            {status === "uploading" ? `Uploading… ${progress}%` : "Upload PYQs"}
+          </button>
+        </div>
+      </fieldset>
     </form>
   );
 
@@ -447,15 +404,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <label style={styles.label} htmlFor="upload-paper-tag">Paper Tag</label>
-      <input id="upload-paper-tag"
-        style={styles.input}
-        type="text"
-        placeholder="e.g. MST 1, Practice 0"
-        value={sfPaperTag}
-        onChange={(e) => setSfPaperTag(e.target.value)}
-      />
-
       {sfResourceType !== "playlist" && <>
       <label style={styles.label} htmlFor="upload-file">File *</label>
       <input id="upload-file"
@@ -463,7 +411,7 @@ export default function AdminDashboard() {
         style={styles.fileInput}
         type="file"
         accept={
-          ["pyqs", "notes", "pdf"].includes(sfResourceType)
+          ["notes", "pdf"].includes(sfResourceType)
             ? "application/pdf"
             : "image/jpeg,image/png,image/webp,application/pdf"
         }
@@ -596,14 +544,16 @@ export default function AdminDashboard() {
 
       <div style={styles.tabs} role="tablist" aria-label="Upload type">
         <button
+          disabled={status === "uploading"}
           role="tab"
-          aria-selected={activeTab === "paper-pair"}
-          style={{ ...styles.tab, ...(activeTab === "paper-pair" ? styles.tabActive : {}) }}
-          onClick={() => { setActiveTab("paper-pair"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
+          aria-selected={activeTab === "pyqs"}
+          style={{ ...styles.tab, ...(activeTab === "pyqs" ? styles.tabActive : {}) }}
+          onClick={() => { setActiveTab("pyqs"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
         >
-          <Files size={17} /> Paper Pair
+          <Files size={17} /> PYQs
         </button>
         <button
+          disabled={status === "uploading"}
           role="tab"
           aria-selected={activeTab === "single-file"}
           style={{ ...styles.tab, ...(activeTab === "single-file" ? styles.tabActive : {}) }}
@@ -612,6 +562,7 @@ export default function AdminDashboard() {
           <Paperclip size={17} /> Single File
         </button>
         <button
+          disabled={status === "uploading"}
           role="tab"
           aria-selected={activeTab === "question-json"}
           style={{ ...styles.tab, ...(activeTab === "question-json" ? styles.tabActive : {}) }}
@@ -622,7 +573,7 @@ export default function AdminDashboard() {
       </div>
 
       <div style={styles.card} role="tabpanel">
-        {activeTab === "paper-pair" && renderPaperPairTab()}
+        {activeTab === "pyqs" && renderPyqsTab()}
         {activeTab === "single-file" && renderSingleFileTab()}
         {activeTab === "question-json" && renderQuestionJsonTab()}
       </div>
@@ -720,11 +671,16 @@ const styles = {
     gap: 16,
   },
   fileInputWrapper: {
+    overflowWrap: "anywhere",
+    padding: 12,
+    border: "1px solid var(--border)",
+    borderRadius: 12,
     display: "flex",
     flexDirection: "column",
     gap: 6,
   },
   fileInput: {
+    maxWidth: "100%",
     fontSize: 13,
   },
   fileInfo: {

@@ -133,19 +133,27 @@ export const fetchResourcesSummary = async () => {
       // Keep the page usable while a separately deployed API is still on the
       // previous version, where /:id catches /summary and returns a CastError.
       if (![404, 500].includes(summaryError.response?.status)) throw summaryError;
-      const resources = await fetchResources({ type: "pyqs" });
+      const resources = await fetchResources();
       const years = {};
       const subjects = {};
+      const seen = new Set();
       resources.forEach((resource) => {
-        if (resource.variant !== "questions" || !resource.year || !resource.subject) return;
-        years[resource.year] = (years[resource.year] || 0) + 1;
+        if (!resource.year || !resource.subject || !["pyqs", "notes", "playlist"].includes(resource.resourceType)) return;
         let subjectSummary = (subjects[resource.year] || []).find((item) => item.subject === resource.subject);
         if (!subjectSummary) {
           subjectSummary = { subject: resource.subject, count: 0, paperKeys: [] };
           (subjects[resource.year] ||= []).push(subjectSummary);
         }
+        if (resource.resourceType !== "pyqs") return;
+        const key = resource.paperKey;
+        if (key && resource.variant !== "solution" && !subjectSummary.paperKeys.includes(key)) {
+          subjectSummary.paperKeys.push(key);
+        }
+        const id = key || resource._id;
+        if (seen.has(id)) return;
+        seen.add(id);
+        years[resource.year] = (years[resource.year] || 0) + 1;
         subjectSummary.count += 1;
-        if (resource.paperKey) subjectSummary.paperKeys.push(resource.paperKey);
       });
       return { success: true, years, subjects };
     }

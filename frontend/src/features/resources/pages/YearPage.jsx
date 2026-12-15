@@ -1,8 +1,10 @@
+import { ResourcesLogo } from "../../../components/ToolLogos";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Layers, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { fetchResourcesSummary } from "../../../services/resourceService";
 import { useResourcesProgress } from "../resourcesProgressContext";
+import { getYearSubjects } from "../yearSubjects";
 import "./Resources.css";
 import "./ResourcesHome.css";
 
@@ -27,13 +29,6 @@ const SUBJECT_IMAGES = {
   "Ethical Hacking": "/images/java.svg",
   "Mathematics-II": "/images/maths2.svg",
   "OOPS Using Java": "/images/java.svg",
-};
-
-const SUBJECTS_BY_YEAR = {
-  "1st Year": ["Mathematics-I", "Digital Electronics", "Engineering Physics", "LTPS", "Biology"],
-  "2nd Year": ["COA", "DBMS", "ADSA", "Java", "Software Engineering", "Operating System", "Machine Learning", "Probability & Statistics"],
-  "3rd Year": ["PBL_Java", "Computer Networks", "Probability & Statistics"],
-  "4th Year": ["Ethical Hacking"],
 };
 
 export default function YearPage() {
@@ -61,18 +56,10 @@ export default function YearPage() {
     loadSummary();
   }, [loadSummary]);
 
-  const subjects = useMemo(() => {
-    const uploaded = new Map(summary.map(({ subject, count, paperKeys = [] }) => [subject, { count, paperKeys }]));
-    return (SUBJECTS_BY_YEAR[decodedYear] || []).map((subject) => {
-      const { count = 0, paperKeys = [] } = uploaded.get(subject) || {};
-      return {
-        subject,
-        total: count,
-        attempted: paperKeys.filter((paperKey) => progressMap[paperKey]?.attempted).length,
-        image: SUBJECT_IMAGES[subject] || "/images/daa.svg",
-      };
-    });
-  }, [decodedYear, summary, progressMap]);
+  const subjects = useMemo(
+    () => getYearSubjects(decodedYear, summary, progressMap),
+    [decodedYear, summary, progressMap]
+  );
 
   if (loading || progressLoading) return <div className="resources-loading"><Loader2 className="spin" size={32} /> Loading subjects…</div>;
   if (error) return <div className="resources-error"><AlertCircle size={32} /> {error} <button onClick={loadSummary}>Retry</button></div>;
@@ -81,7 +68,7 @@ export default function YearPage() {
     <div className="res-home">
       <header className="res-home-header res-home-header--column">
         <h1 className="res-home-title">
-          <Layers size={27} />
+          <ResourcesLogo size={36} />
           {decodedYear}
         </h1>
 
@@ -92,7 +79,7 @@ export default function YearPage() {
       </header>
 
       <div className="res-home-grid res-home-grid--subjects">
-        {subjects.map(({ subject, total, attempted, image }, i) => (
+        {subjects.map(({ subject, label, total, attempted }, i) => (
           <Link
             key={subject}
             to={`/resources/${encodeURIComponent(decodedYear)}/${encodeURIComponent(subject)}`}
@@ -100,10 +87,10 @@ export default function YearPage() {
             style={{ animationDelay: `${i * 0.06}s` }}
           >
             <div className="res-thumb-img-wrap">
-              <img src={image} alt={subject} className="res-thumb-img" />
+              <img src={SUBJECT_IMAGES[subject] || "/images/daa.svg"} alt={label} className="res-thumb-img" />
             </div>
-            <div className="res-thumb-title">{subject}</div>
-            <div className="res-thumb-sub">{attempted}/{total} attempted</div>
+            <div className="res-thumb-title">{label}</div>
+            <div className="res-thumb-sub">{total ? `${attempted}/${total} attempted` : "No question papers"}</div>
           </Link>
         ))}
         {subjects.length === 0 && (

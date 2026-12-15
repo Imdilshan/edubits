@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Pre-bundle dependencies first used by lazy calculator, resource and quiz routes.
+  optimizeDeps: { include: ['axios', 'react-select'] },
   build: {
     cssCodeSplit: true,
     rollupOptions: {

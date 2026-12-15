@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import Select from "react-select";
+import CalculatorSelect from "../../components/CalculatorSelect";
 import "./sgpa.css";
 import { Trash2, Plus, Save, RotateCcw, X } from "lucide-react";
 
@@ -32,7 +32,7 @@ const EXAMPLE_SUBJECTS = [
   { name: "Computer Networks", credit: "3", grade: 7 },
 ];
 
-function SGPADisplay({ value }) {
+function SGPADisplay({ value, credits }) {
   const displayed = value;
   if (displayed === null) return null;
 
@@ -44,10 +44,10 @@ function SGPADisplay({ value }) {
                        { label: "Needs work",     cls: "grade-poor"        };
 
   return (
-    <div className="sgpa-result-card">
+    <div className="sgpa-result-card" role="status">
       <div className="result-row">
         <div className="result-main">
-          <span className="result-label">SGPA</span>
+          <span className="result-label">SGPA · {credits} graded credits</span>
           <span className={`result-value ${rating.cls}`}>{displayed.toFixed(2)}</span>
         </div>
         <span className={`result-badge ${rating.cls}`}>{rating.label}</span>
@@ -86,11 +86,11 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem("subjects", JSON.stringify(subjects));
+      if (!isExample) localStorage.setItem("subjects", JSON.stringify(subjects));
     } catch {
       // The calculator remains usable when browser storage is unavailable.
     }
-  }, [subjects]);
+  }, [subjects, isExample]);
 
   const clearExample = () => {
     setSubjects([{ name: "", credit: "", grade: "" }]);
@@ -151,7 +151,8 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
     localStorage.removeItem("subjects");
   };
 
-  const formatGradeOption = (opt) => {
+  const formatGradeOption = (opt, { context }) => {
+    if (context === "value") return opt.label;
     if (opt.isQualified) {
       return <div className="grade-option"><span>{opt.label}</span></div>;
     }
@@ -164,11 +165,11 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
   };
 
   return (
-    <div className="sgpa-card card card-panel">
+    <div className="sgpa-card gpa-panel">
       <div className="card-header">
         <div>
-          <h2 className="text-card-title">Enter your subjects, credits and grades</h2>
-          <p className="text-body-sm">Qualified subjects and rows without a grade are excluded from SGPA and CGPA credits.</p>
+          <h2 className="text-card-title">Semester subjects</h2>
+          <p className="text-body-sm">Only graded credits count. Qualified and ungraded subjects are excluded.</p>
         </div>
       </div>
 
@@ -195,30 +196,24 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
             value={sub.name}
             onChange={(e) => handleChange(index, "name", e.target.value)}
           />
-          <Select
+          <CalculatorSelect
             aria-label={`Subject ${index + 1} credits`}
             options={creditOptions}
-            value={sub.credit ? { value: sub.credit, label: sub.credit } : null}
+            value={creditOptions.find(opt => opt.value === String(sub.credit)) || null}
             onChange={(selected) =>
               handleChange(index, "credit", selected ? selected.value : "")
             }
             placeholder="Credits"
-            isSearchable={false}
-            className="react-select-container"
-            classNamePrefix="react-select"
           />
-          <Select
+          <CalculatorSelect
             aria-label={`Subject ${index + 1} grade`}
             options={gradeOptions}
             value={gradeOptions.find((opt) => String(opt.value) === String(sub.grade)) || null}
             onChange={(selected) =>
               handleChange(index, "grade", selected ? selected.value : "")
             }
-            placeholder="Select grade"
-            isSearchable={false}
+            placeholder="Grade"
             formatOptionLabel={formatGradeOption}
-            className="react-select-container"
-            classNamePrefix="react-select"
           />
           <button
             className="btn-icon-delete"
@@ -245,7 +240,7 @@ export default function SGPA({ setSgpaList, sgpaCount }) {
       </div>
 
       {semester !== null && (
-        <SGPADisplay value={semester.sgpa} />
+        <SGPADisplay value={semester.sgpa} credits={semester.credits} />
       )}
     </div>
   );

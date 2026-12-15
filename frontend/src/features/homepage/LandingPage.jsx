@@ -92,7 +92,7 @@ function Statistic({ value, suffix, prefix = "" }) {
       const start = performance.now();
       function tick(now) {
         const progress = Math.min(1, Math.max(0, now - start) / 750);
-        node.textContent = prefix + Math.round(value * (1 - (1 - progress) ** 3)) + suffix;
+        node.textContent = prefix + Math.round(value * (1 - (1 - progress) ** 3)).toLocaleString("en-IN") + suffix;
         if (progress < 1) frame = requestAnimationFrame(tick);
       }
       frame = requestAnimationFrame(tick);
@@ -100,7 +100,7 @@ function Statistic({ value, suffix, prefix = "" }) {
     observer.observe(node);
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [prefix, value, suffix]);
-  return <strong ref={ref}>{prefix}{value}{suffix}</strong>;
+  return <strong ref={ref}>{prefix}{value.toLocaleString("en-IN")}{suffix}</strong>;
 }
 
 function PublicPage({ children }) {
@@ -158,7 +158,7 @@ export default function LandingPage() {
     <main className="zl-container" ref={main}>
       <header className="zl-hero">
         <div className="zl-hero-copy"><h1>welcome to <br />a <em>calmer</em> exam prep.</h1>
-          <p><span>Find PYQs, practise for vivas and calculate your grades</span>{" "}<span>in one place.</span></p></div>
+          <p>Find PYQs, practise for vivas and calculate your grades.</p></div>
         <div className="zl-actions"><Link className="zl-btn zl-primary" to="/register">Get started <ArrowRight size={17} /></Link>
           <Link className="zl-btn" to="/login">Log in</Link></div>
         <SocialLinks />
@@ -174,16 +174,8 @@ export default function LandingPage() {
         </div></div>
       </section>
       <section className="zl-reach"><h2>Growing with every semester</h2><div>
-        <p><Statistic value={750} suffix="+" /> students using Edubits</p><p><Statistic prefix="~" value={6} suffix="K" /> visits in an average month</p><p><Statistic prefix="~" value={10} suffix="K" /> visits last end sem</p>
+        <p><Statistic value={1000} suffix="+" /> students using Edubits</p><p><Statistic prefix="~" value={6} suffix="K" /> visits in an average month</p><p><Statistic prefix="~" value={10} suffix="K" /> visits last end sem</p>
       </div></section>
-      <section className="zl-community zl-values" aria-labelledby="core-values-title">
-        <h2 id="core-values-title">Our Core Values</h2>
-        <p>Every tool here exists because at some point, I personally needed it first. I released Edubits during exams because I thought it could help someone that day. I want engineering to feel a little less confusing for the next student.</p>
-        <figure className="zl-founder-quote">
-          <blockquote>“First make it work. Then improve it.”</blockquote>
-          <figcaption>~ Md Dilshan, first user of Edubits</figcaption>
-        </figure>
-      </section>
       <section className="zl-community"><h2>Contact Us</h2><a className="zl-btn" href={communityUrl}><MessageCircle size={16} />Contact Us</a></section>
     </main>
   </PublicPage>;

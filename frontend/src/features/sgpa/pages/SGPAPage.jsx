@@ -1,11 +1,12 @@
+import { GpaLogo } from "../../../components/ToolLogos";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Calculator, TrendingUp } from "lucide-react";
+import { Calculator, TrendingUp } from "lucide-react";
 import SGPA from "../SGPA";
 import CGPA from "../../cgpa/CGPA";
 import "./Sgpapage.css";
 
 export default function SGPAPage() {
-  const [activeTool, setActiveTool] = useState(null);
+  const [activeTool, setActiveTool] = useState("sgpa");
   const [sgpaList, setSgpaList] = useState(() => {
     try {
       const saved = localStorage.getItem("sgpaList");
@@ -23,51 +24,27 @@ export default function SGPAPage() {
 
   return (
     <main className="gpa-page">
-      <div className="gpa-page-header">
-        <div className="gpa-page-heading">
-          <div>
-            <h1>{activeTool === "sgpa" ? "SGPA Calculator" : activeTool === "cgpa" ? "CGPA Calculator" : "Grade Calculators"}</h1>
-            {!activeTool && (
-              <p>
-                Choose a calculator to get started.
-              </p>
-            )}
-          </div>
+      <header className="gpa-page-header">
+        <GpaLogo size={50} />
+        <div>
+          <h1>{activeTool === "sgpa" ? "SGPA Calculator" : "CGPA Calculator"}</h1>
+          <p>{activeTool === "sgpa"
+            ? "Enter your credits and grades to see your semester GPA as you type."
+            : "Combine your semesters and plan the score you need next."}</p>
         </div>
-        {activeTool && (
-          <button className="gpa-tool-back" type="button" onClick={() => setActiveTool(null)}>
-            <ArrowLeft size={17} /> Back
-          </button>
-        )}
+      </header>
+      <div className="gpa-switch" role="group" aria-label="Grade calculator">
+        <button aria-pressed={activeTool === "sgpa"} onClick={() => setActiveTool("sgpa")}>
+          <Calculator size={17} /> SGPA
+        </button>
+        <button aria-pressed={activeTool === "cgpa"} onClick={() => setActiveTool("cgpa")}>
+          <TrendingUp size={17} /> CGPA
+        </button>
       </div>
-
-      {activeTool ? (
-        <div className="gpa-calculators">
-          {activeTool === "sgpa" ? (
-            <SGPA setSgpaList={setSgpaList} sgpaCount={sgpaList.length} />
-          ) : (
-            <CGPA sgpaList={sgpaList} removeSGPA={removeSGPA} />
-          )}
-        </div>
+      {activeTool === "sgpa" ? (
+        <SGPA setSgpaList={setSgpaList} sgpaCount={sgpaList.length} />
       ) : (
-        <div className="gpa-tool-grid">
-          <button className="gpa-tool-card" type="button" onClick={() => setActiveTool("sgpa")}>
-            <span className="gpa-tool-icon"><Calculator size={24} /></span>
-            <span className="gpa-tool-card-copy">
-              <span className="gpa-tool-title">SGPA Calculator</span>
-              <span className="gpa-tool-description">Calculate your semester GPA from subject credits and grades.</span>
-            </span>
-            <span className="gpa-tool-arrow" aria-hidden="true">→</span>
-          </button>
-          <button className="gpa-tool-card gpa-tool-card--cgpa" type="button" onClick={() => setActiveTool("cgpa")}>
-            <span className="gpa-tool-icon"><TrendingUp size={24} /></span>
-            <span className="gpa-tool-card-copy">
-              <span className="gpa-tool-title">CGPA Calculator</span>
-              <span className="gpa-tool-description">Combine semesters, calculate your CGPA, or predict the SGPA you need.</span>
-            </span>
-            <span className="gpa-tool-arrow" aria-hidden="true">→</span>
-          </button>
-        </div>
+        <CGPA sgpaList={sgpaList} removeSGPA={removeSGPA} />
       )}
     </main>
   );

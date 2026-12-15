@@ -1,24 +1,21 @@
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { useAuth } from "../../context/authValue";
 import HomeFooter from "./HomeFooter";
 import { featuredTools, otherTools } from "./homeData";
 import "./homepage.css";
 
-function ToolCard({ tool, index, featured }) {
+function ToolCard({ tool, featured }) {
   const Icon = tool.icon;
   return (
-    <Link
-      to={tool.href}
-      className={`hp-tool-card${featured ? " hp-tool-card--featured" : ""}`}
-      style={{ animationDelay: `${index * (featured ? 0.08 : 0.06)}s` }}
-    >
-      <div className={`hp-tool-icon${featured ? " hp-tool-icon--large" : ""}`}><Icon /></div>
+    <Link to={tool.href} className={featured ? "hp-feature" : "hp-calculator"}>
+      <Icon size={featured ? 132 : 38} />
       <div className="hp-tool-content">
-        <h3 className="hp-tool-name">{tool.name}</h3>
-        <p className="hp-tool-desc">{tool.desc}</p>
+        <h3>{tool.name}</h3>
+        <p>{tool.desc}</p>
+        {featured && <span className="hp-action">{tool.action} <ArrowRight size={17} /></span>}
       </div>
-      {featured && <span className="hp-tool-arrow"><ChevronRight size={20} /></span>}
+      {!featured && <ChevronRight size={18} aria-hidden="true" />}
     </Link>
   );
 }
@@ -34,23 +31,13 @@ function MemberView({ name }) {
 
       </header>
 
-      <section className="hp-tools-section">
-        <div className="hp-tool-group">
-          <h2 className="hp-group-title">Popular tools</h2>
-          <div className="hp-tool-grid hp-tool-grid--featured">
-            {featuredTools.map((tool, i) => (
-              <ToolCard key={tool.href} tool={tool} index={i} featured />
-            ))}
-          </div>
+      <section className="hp-tools-section" aria-labelledby="study-tools">
+        <h2 id="study-tools">Your study tools</h2>
+        <div className="hp-featured">
+          {featuredTools.map(tool => <ToolCard key={tool.href} tool={tool} featured />)}
         </div>
-
-        <div className="hp-tool-group">
-          <h2 className="hp-group-title">Other tools</h2>
-          <div className="hp-tool-grid">
-            {otherTools.map((tool, i) => (
-              <ToolCard key={tool.href} tool={tool} index={i} />
-            ))}
-          </div>
+        <div className="hp-calculators" role="group" aria-label="Calculators">
+          {otherTools.map(tool => <ToolCard key={tool.href} tool={tool} />)}
         </div>
       </section>
     </main>
