@@ -1,15 +1,19 @@
 import { ResourcesLogo } from "../../../components/ToolLogos";
 import { Link } from "react-router-dom";
+import firstYear from "../artwork/1st.svg";
+import secondYear from "../artwork/2nd.svg";
+import thirdYear from "../artwork/3rd.svg";
+import fourthYear from "../artwork/4th.svg";
 import "./Resources.css";
 import "./ResourcesHome.css";
 
 const YEAR_ORDER = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 
 const YEAR_IMAGES = {
-  "1st Year": "/images/1st.svg",
-  "2nd Year": "/images/2nd.svg",
-  "3rd Year": "/images/3rd.svg",
-  "4th Year": "/images/4th.svg",
+  "1st Year": firstYear,
+  "2nd Year": secondYear,
+  "3rd Year": thirdYear,
+  "4th Year": fourthYear,
 };
 
 export default function ResourcesPage() {
