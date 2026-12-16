@@ -1,5 +1,5 @@
 import HomeFooter from "./HomeFooter";
-import { ResourceShowcase, Squirrel, StudyPreview } from "./StudyPreview";
+import { Squirrel, StudyPreview } from "./StudyPreview";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown, Menu, MessageCircle, Moon, Sun, X } from "lucide-react";
@@ -162,7 +162,7 @@ export default function LandingPage() {
         <div className="zl-actions"><Link className="zl-btn zl-primary" to="/register">Get started <ArrowRight size={17} /></Link>
           <Link className="zl-btn" to="/login">Log in</Link></div>
         <SocialLinks />
-        <ResourceShowcase />
+        <StudyPreview feature={features[0]} hero />
       </header>
       <section className="zl-features">
         <h2>Your study tools</h2>
