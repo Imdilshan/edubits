@@ -1,6 +1,6 @@
-.quiz-results-page {
+.quiz-shell.quiz-results-page {
   width: 100%;
-  max-width: 1080px;
+  max-width: 900px;
   box-sizing: border-box;
   color: var(--text);
 }
@@ -32,7 +32,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .results-overview {
@@ -98,29 +98,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 40px;
-  padding: 36px 0 30px;
-}
-
-.results-trophy {
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 18px;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--coral) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--coral) 24%, transparent);
-  border-radius: 17px;
-}
-
-.results-trophy.is-passed {
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 10%, transparent);
-  border-color: color-mix(in srgb, var(--success) 20%, transparent);
-}
-
-.results-trophy.is-failed {
-  color: var(--ink);
+  padding: 22px 0;
 }
 
 .results-message h1 {
@@ -136,7 +114,9 @@
 }
 
 .results-message-copy {
-  max-width: 460px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 10px 0 0;
   color: var(--text-2);
   font-size: 14px;
@@ -444,7 +424,7 @@
     text-align: center;
   }
 
-  .results-trophy { margin-right: auto; margin-left: auto; }
+
   .results-message-copy { margin-right: auto; margin-left: auto; }
   .results-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -461,3 +441,32 @@
 
 .results-answer-option { min-width: 0; overflow-wrap: anywhere; }
 .results-review-tags { flex-wrap: wrap; }
+
+.review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.review-filters button {
+  background: var(--surface);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: 600 .88rem var(--font-sans);
+  cursor: pointer;
+}
+.review-filters span { margin-left: 5px; font-variant-numeric: tabular-nums; }
+.review-filters button:disabled { opacity: .6; cursor: default; }
+.review-filters button[aria-pressed="true"], .review-filters button:enabled:hover {
+  background: color-mix(in srgb, var(--coral) 10%, var(--surface));
+  border-color: var(--coral);
+  color: var(--accent-text);
+}
+@media (max-width: 540px) {
+  .review-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-filters button { padding: 0 4px; }
+  .results-overview-topline { flex-wrap: wrap; }
+}

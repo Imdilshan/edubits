@@ -1,4 +1,4 @@
-import React from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -8,7 +8,7 @@ import {
   Clock3,
   Info,
   RotateCcw,
-  Trophy,
+  Target,
   X,
 } from "lucide-react";
 import "../styles/quizShell.css";
@@ -19,6 +19,7 @@ const LETTERS = ["A", "B", "C", "D", "E"];
 export default function ResultsPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
+  const [filter, setFilter] = useState("all");
 
   if (!state?.result) {
     return (
@@ -50,11 +51,17 @@ export default function ResultsPage() {
   const timedOutCount = history.filter((answer) => answer.result === "timeout").length;
   const topicName = topic?.name || "Quiz";
 
+  const filters = [
+    ["all", "All", history.length],
+    ["wrong", "Incorrect", wrongCount],
+    ["timeout", "Timed out", timedOutCount],
+    ["correct", "Correct", correctCount],
+  ];
   const stats = [
     { label: "Points", value: `${score} / ${maxPossibleScore}`, tone: "points" },
     { label: "Correct", value: correctCount, tone: "correct" },
     { label: "Incorrect", value: wrongCount, tone: "incorrect" },
-    { label: "Unanswered", value: timedOutCount, tone: "unanswered" },
+    { label: "Timed out", value: timedOutCount, tone: "unanswered" },
   ];
 
   return (
@@ -75,16 +82,13 @@ export default function ResultsPage() {
 
         <div className="results-hero">
           <div className="results-message">
-            <div className={`results-trophy ${passed ? "is-passed" : "is-failed"}`}>
-              <Trophy size={27} />
-            </div>
-            <h1>{passed ? "Nice work!" : "A good start."}</h1>
-            <p className="results-topic-name">{topicName}</p>
-            <p className="results-message-copy">
-              {passed
-                ? "You passed this round. Keep building on what you know."
-                : "Review the answers below, then try the topic again when you’re ready."}
+            <h1>{topicName}</h1>
+            <p className="results-topic-name">
+              {correctCount} of {history.length} correct
             </p>
+            {topic?.passingScore != null && (
+              <p className="results-message-copy"><Target size={16} /> Pass mark {topic.passingScore}%</p>
+            )}
           </div>
 
           <div
@@ -115,10 +119,10 @@ export default function ResultsPage() {
             onClick={() => navigate(`/quizzes/${topic?._id || ""}`, { state: { topic } })}
           >
             <RotateCcw size={17} />
-            Retake Quiz
+            Retake quiz
           </button>
-          <Link to="/quizzes" className="results-secondary-link">
-            Choose another topic <ArrowRight size={16} />
+          <Link to="/quizzes/history" className="results-secondary-link">
+            Attempt history <ArrowRight size={16} />
           </Link>
         </div>
       </section>
@@ -130,11 +134,18 @@ export default function ResultsPage() {
               <span className="results-eyebrow">YOUR ATTEMPT</span>
               <h2>Answer review</h2>
             </div>
-            <span className="results-review-count">{history.length} questions</span>
+            <span className="results-review-count" role="status">{filters.find(([key]) => key === filter)[2]} of {history.length} shown</span>
           </div>
 
+          <div className="review-filters" role="group" aria-label="Filter answers">
+            {filters.map(([key, label, count]) => (
+              <button key={key} aria-pressed={filter === key} disabled={!count}
+                onClick={() => setFilter(key)}>{label} <span>{count}</span></button>
+            ))}
+          </div>
           <div className="results-review-list">
             {history.map((answer, index) => {
+              if (filter !== "all" && answer.result !== filter) return null;
               const question = questionMap.get(String(answer.questionId)) || {};
               const isCorrect = answer.result === "correct";
               const isTimeout = answer.result === "timeout";
@@ -181,7 +192,7 @@ export default function ResultsPage() {
                           <div className={`results-answer-option ${optionTone}`} key={optionIndex}>
                             <span className="results-option-letter">{LETTERS[optionIndex]}</span>
                             <span className="results-option-text">{option}</span>
-                            {isAnswerCorrect && <span className="results-option-label">Correct answer</span>}
+                            {isAnswerCorrect && <span className="results-option-label">{wasSelected ? "Your answer · Correct" : "Correct answer"}</span>}
                             {wasSelected && !isAnswerCorrect && <span className="results-option-label">Your answer</span>}
                           </div>
                         );

@@ -1,353 +1,229 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { getTopicIcon } from "../utils/topicIcons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, Focus, ListChecks,
+  Maximize2, Minimize2, RotateCcw, Send, Square, Target, X,
+} from "lucide-react";
+import { useAuth } from "../../../context/authValue";
 import api from "../utils/api";
 import { formatTime } from "../utils/algorithms";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Check,
-  CheckCircle2,
-  Clock3,
-  Info,
-  RotateCcw,
-  Send,
-  Square,
-} from "lucide-react";
-
-import { useAuth } from "../../../context/authValue";
+import { QUESTION_COUNT } from "../utils/topicList";
+import { questionLimit, recordChoice, timeLabel, toggleChoice } from "../utils/round";
 import "../styles/quizShell.css";
 import "./QuizPage.css";
 
-const QUESTION_COUNT = 10;
+function Preview({ topic, questions, onStart }) {
+  return (
+    <main className="quiz-shell round-shell">
+      <Link to="/quizzes" className="round-back"><ArrowLeft size={17} /> All topics</Link>
+      <section className="round-panel round-preview">
+        <div className="round-art">
+          {getTopicIcon(topic.name, 70)}
+        </div>
+        <h1>{topic.name}</h1>
+        {topic.description && <p>{topic.description}</p>}
+        <dl className="round-facts">
+          <div><dt><ListChecks />Questions</dt><dd>{questions.length}</dd></div>
+          <div><dt><Clock3 />Per question</dt><dd>{timeLabel(questions)}</dd></div>
+          <div><dt><Target />To pass</dt><dd>{topic.passingScore ?? 60}%</dd></div>
+        </dl>
+        <p>Confirm each answer before time runs out. You can review answers and explanations after submitting.</p>
+        <button className="round-primary" onClick={onStart}>Start quiz <ArrowRight size={18} /></button>
+        <small><Focus size={16} /> Focus mode starts with the first question.</small>
+      </section>
+    </main>
+  );
+}
+
+function Question({ question, index, count, onNext, error, submitting }) {
+  const limit = questionLimit(question);
+  const [deadline] = useState(() => Date.now() + limit * 1000);
+  const [remaining, setRemaining] = useState(limit);
+  const [choices, setChoices] = useState([]);
+  const [answer, setAnswer] = useState(null);
+  const title = useRef(null);
+  const next = useRef(null);
+  const multi = question.isMultiSelect;
+  const last = index + 1 === count;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    title.current.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (answer && !submitting) next.current?.focus();
+  }, [answer, submitting]);
+
+  useEffect(() => {
+    if (answer) return;
+    // Derive the countdown from a deadline so a background tab cannot pause it.
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) setAnswer(recordChoice(question, [], 0));
+    };
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [answer, deadline, question]);
+
+  function confirm() {
+    const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    setRemaining(seconds);
+    setAnswer(recordChoice(question, choices, seconds));
+  }
+
+  return (
+    <section className="round-panel round-question" aria-labelledby="question-text">
+      <div className="round-status">
+        <span>Question <strong>{index + 1}</strong> of {count}</span>
+        <span role="timer" aria-label="Time remaining" className="round-clock" data-urgent={!answer && remaining <= 10}>
+          <Clock3 size={17} />{formatTime(remaining)}
+        </span>
+      </div>
+      <span className="round-announcement" role="status">
+        {!answer && remaining <= 10 ? "Ten seconds or less remaining." : ""}
+      </span>
+      <progress aria-label="Quiz progress" max={count} value={index + 1} />
+      <h1 id="question-text" ref={title} tabIndex={-1}>{question.text}</h1>
+      <p id="answer-hint">{multi ? "Select all that apply." : "Choose one answer."}</p>
+      <div className="round-options" role="group" aria-labelledby="question-text" aria-describedby="answer-hint">
+        {question.options.map((option, i) => {
+          const selected = (answer?.selectedOptions ?? choices).includes(i);
+          return (
+            <button key={i} className="round-option" aria-pressed={selected} disabled={!!answer}
+              onClick={() => setChoices(previous => toggleChoice(previous, i, multi))}>
+              <span>{String.fromCharCode(65 + i)}</span>
+              <span>{option}</span>
+              {selected ? <Check size={19} /> : multi && <Square size={17} />}
+            </button>
+          );
+        })}
+      </div>
+      {answer && (
+        <div role="status" className="round-note">
+          {answer.timedOut ? <Clock3 size={18} /> : <CheckCircle2 size={18} />}
+          {answer.timedOut ? "Time’s up. No answer recorded." : "Answer recorded. Review it after submitting."}
+        </div>
+      )}
+      {error && <p className="round-error" role="alert">{error}</p>}
+      {answer ? (
+        <button ref={next} className="round-primary" onClick={() => onNext(answer)}>
+          {error ? "Retry submission" : last ? "Submit quiz" : "Next question"}
+          {last ? <Send size={17} /> : <ArrowRight size={18} />}
+        </button>
+      ) : (
+        <button className="round-primary" disabled={!choices.length} onClick={confirm}>
+          Confirm answer <Check size={18} />
+        </button>
+      )}
+    </section>
+  );
+}
 
 export default function QuizPage() {
   const { topicId } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
   const { updateScore } = useAuth();
-
-  const [phase, setPhase] = useState("loading");
-  const [questions, setQuestions] = useState([]);
-  const [topic, setTopic] = useState(state?.topic || null);
-  const [current, setCurrent] = useState(0);
-  const [selected, setSelected] = useState([]);
-  const [revealed, setRevealed] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(30);
-  const [, setAnswers] = useState([]);
+  const [round, setRound] = useState(null);
   const [error, setError] = useState("");
-  const [sessionToken, setSessionToken] = useState("");
+  const [active, setActive] = useState(false);
+  const [focus, setFocus] = useState(true);
+  const [index, setIndex] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const answers = useRef([]);
+  const started = useRef(0);
+  const elapsed = useRef(null);
+  const exitDialog = useRef(null);
 
-  const timerRef = useRef(null);
-  const startTimeRef = useRef(Date.now());
-  const answersRef = useRef([]);
-
-  const isMultiSelect = (question) => {
-    return question?.isMultiSelect === true;
-  };
-
-  const recordAnswer = useCallback((answer) => {
-    setAnswers((prev) => {
-      const next = [...prev, answer];
-      answersRef.current = next;
-      return next;
-    });
-  }, []);
-
-  const startQuiz = useCallback(async () => {
-    setPhase("loading");
+  const load = useCallback(async (signal) => {
     setError("");
-    setAnswers([]);
-    setSessionToken("");
-    answersRef.current = [];
-    setCurrent(0);
-
     try {
-      const { data } = await api.post("/quiz/start", {
-        topicId,
-        count: QUESTION_COUNT,
-      });
-
-      setQuestions(data.questions);
-      setSessionToken(data.sessionToken);
-      setTopic({ ...data.topic, _id: data.topic._id || data.topic.id });
-      setPhase("ready");
+      const { data } = await api.post("/quiz/start", { topicId, count: QUESTION_COUNT }, { signal });
+      if (!data.questions?.length) throw new Error("No questions");
+      if (!signal?.aborted) setRound(data);
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to load quiz.");
-      setPhase("error");
+      if (!signal?.aborted) setError(err.response?.data?.error || "Couldn’t load this quiz. Please try again.");
     }
   }, [topicId]);
 
   useEffect(() => {
-    startQuiz();
-  }, [startQuiz]);
+    const controller = new AbortController();
+    window.scrollTo(0, 0);
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
-  const handleTimeout = useCallback(() => {
-    if (revealed) return;
-    clearInterval(timerRef.current);
+  if (!round) {
+    if (!error) return <div role="status" className="quiz-loading">Preparing your quiz…</div>;
+    return (
+      <main className="quiz-shell round-shell">
+        <Link to="/quizzes" className="round-back"><ArrowLeft size={17} /> All topics</Link>
+        <div className="round-panel"><p role="alert">{error}</p>
+          <button className="round-primary" onClick={() => load()}><RotateCcw size={17} /> Try again</button>
+        </div>
+      </main>
+    );
+  }
 
-    setRevealed(true);
-    setSelected([]);
+  const { questions, sessionToken } = round;
+  const topic = { ...state?.topic, ...round.topic, _id: topicId };
+  if (!active) return <Preview topic={topic} questions={questions} onStart={() => {
+    started.current = Date.now();
+    setActive(true);
+  }} />;
 
-    recordAnswer({
-      questionId: questions[current]._id,
-      selectedOptions: [],
-      timedOut: true,
-      timeTakenSeconds: questions[current]?.timeLimitSeconds || 30,
-    });
-  }, [revealed, recordAnswer, questions, current]);
-
-  useEffect(() => {
-    if (phase !== "question" || revealed) return;
-
-    const limit = questions[current]?.timeLimitSeconds || 30;
-    setTimeLeft(limit);
-
-    timerRef.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(timerRef.current);
-          handleTimeout();
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timerRef.current);
-  }, [phase, current, revealed, questions, handleTimeout]);
-
-  const handleToggleOption = (optIndex) => {
-    if (revealed) return;
-
-    const q = questions[current];
-    const multi = isMultiSelect(q);
-
-    if (multi) {
-      setSelected((prev) => {
-        const next = prev.includes(optIndex)
-          ? prev.filter((i) => i !== optIndex)
-          : [...prev, optIndex];
-        return next;
-      });
-    } else {
-      // Single select: radio button behavior
-      setSelected(prev => prev[0] === optIndex ? [] : [optIndex]);
+  async function advance(answer) {
+    if (submitting) return;
+    // Keep exactly one answer per question, including when submission is retried.
+    answers.current[index] = answer;
+    if (index + 1 < questions.length) {
+      setIndex(index + 1);
+      return;
     }
-  };
-
-  const handleConfirmAnswer = () => {
-    if (revealed) return;
-    clearInterval(timerRef.current);
-
-    const q = questions[current];
-    const multi = isMultiSelect(q);
-    const timeTaken = (q.timeLimitSeconds || 30) - timeLeft;
-
-    // For single-select, require an answer; for multi-select, allow empty
-    if (!multi && selected.length === 0) return;
-
-    setRevealed(true);
-
-    recordAnswer({
-      questionId: q._id,
-      selectedOptions: selected,
-      timedOut: false,
-      timeTakenSeconds: timeTaken,
-    });
-  };
-
-  const handleNext = () => {
-    setSelected([]);
-    setRevealed(false);
-
-    if (current + 1 >= questions.length) {
-      submitQuiz(answersRef.current);
-    } else {
-      setCurrent((c) => c + 1);
-    }
-  };
-
-  const submitQuiz = async (submittedAnswers = answersRef.current) => {
-    setPhase("submitting");
+    setSubmitting(true);
+    elapsed.current ??= Math.round((Date.now() - started.current) / 1000);
     setError("");
-
     try {
-      const totalTime = Math.round(
-        (Date.now() - startTimeRef.current) / 1000
-      );
-
       const { data } = await api.post("/quiz/submit", {
-        topicId,
-        answers: submittedAnswers,
-        timeTakenSeconds: totalTime,
-        sessionToken,
+        topicId, answers: answers.current, sessionToken,
+        timeTakenSeconds: elapsed.current,
       });
-
       updateScore(data.newTotalScore);
-      navigate("/quizzes/results", {
-        state: { result: data, topic, questions },
-      });
+      navigate("/quizzes/results", { state: { result: data, topic, questions }, replace: true });
     } catch (err) {
-      console.error("Failed to submit quiz");
-      setError(err.response?.data?.error || "Failed to submit quiz.");
-      setPhase("question");
+      setError(err.response?.data?.error || "Couldn’t submit. Your answers are still here.");
+      setSubmitting(false);
     }
-  };
-
-  if (phase === "loading" || phase === "submitting") {
-    return <div className="quiz-ready-card">Loading...</div>;
   }
-
-  if (phase === "error") {
-    return (
-      <div className="quiz-ready-card card card-mini">
-        <h2>Error</h2>
-        <p>{error}</p>
-        <button className="btn btn-primary" onClick={startQuiz}>
-          <RotateCcw size={17} /> Retry
-        </button>
-      </div>
-    );
-  }
-
-  if (phase === "ready") {
-    return (
-      <div className="quiz-shell quiz-stage-shell fade-in">
-        <button className="quiz-back-link" onClick={() => navigate("/quizzes")}>
-          <ArrowLeft size={17} />
-          All topics
-        </button>
-
-        <section className="quiz-launch-card card">
-          <div className="quiz-launch-icon"><BookOpen size={27} /></div>
-          <span className="quiz-launch-eyebrow">QUIZ PREVIEW</span>
-          <h1>{topic?.name}</h1>
-          <p className="quiz-launch-description">
-            You’re about to start a focused practice round. Take your time and read each question carefully.
-          </p>
-
-          <div className="quiz-launch-facts">
-            <div><CheckCircle2 size={18} /><span><strong>{questions.length}</strong> questions</span></div>
-            <div><Clock3 size={18} /><span><strong>Timed</strong> questions</span></div>
-          </div>
-
-          <div className="quiz-launch-tip">
-            <Info size={17} />
-            Correct answers and explanations appear after you submit the quiz.
-          </div>
-
-          <button
-            className="btn btn-primary quiz-launch-button"
-            onClick={() => {
-              startTimeRef.current = Date.now();
-              setPhase("question");
-            }}
-          >
-            Start Quiz
-            <ArrowRight size={18} />
-          </button>
-          <span className="quiz-launch-footnote">The timer starts when you begin.</span>
-        </section>
-      </div>
-    );
-  }
-
-  const q = questions[current];
-  const multi = isMultiSelect(q);
 
   return (
-    <div className="quiz-shell quiz-stage-shell fade-in">
-      <div className="quiz-play-card card card-panel">
-        <div className="quiz-play-header">
-          <div className="quiz-question-progress">
-            <div className="quiz-progress-text">
-              <CheckCircle2 size={18} />
-              <span>{topic?.name}</span>
-            </div>
-            <span className="quiz-question-count">Question {current + 1} <span>/ {questions.length}</span></span>
-          </div>
-
-          <div role="timer" className={`quiz-timer ${timeLeft <= 10 ? "is-urgent" : ""}`}>
-            <Clock3 size={18} />
-            {formatTime(timeLeft)}
-          </div>
-        </div>
-
-        <div
-          className="quiz-progress-track"
-          role="progressbar"
-          aria-label="Quiz progress"
-          aria-valuemin={0}
-          aria-valuemax={questions.length}
-          aria-valuenow={current + 1}
-        >
-          <span style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
-        </div>
-
-        <h2 className="quiz-question-title">{q.text}</h2>
-        {multi && (
-          <div className="quiz-multi-hint">
-            Multiple correct answers possible. Select all that apply.
-          </div>
-        )}
-        {error && (
-          <div className="quiz-error" role="alert">
-            <Info size={18} />
-            {error}
-          </div>
-        )}
-        <div className="quiz-options-grid">
-          {q.options.map((opt, i) => {
-            const isSelected = selected.includes(i);
-            return (
-              <button
-                key={i}
-                onClick={() => handleToggleOption(i)}
-                aria-pressed={isSelected}
-                disabled={revealed}
-                className={`quiz-option ${multi ? "is-multi" : ""} ${!revealed && isSelected ? "is-selected" : ""}`}
-              >
-                <span className={`quiz-option-indicator ${multi ? "checkbox" : "radio"}`}>
-                  {isSelected ? <Check size={16} /> : multi ? <Square size={16} /> : null}
-                </span>
-                <span className="quiz-option-letter">{String.fromCharCode(65 + i)}</span>
-                <span style={{ flex: 1 }}>{opt}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {revealed && (
-          <div className="quiz-explanation">
-            <Info size={18} />
-            Answer recorded. Correct answers and explanations will appear in your results.
-          </div>
-        )}
-
-        {revealed && (
-          <button
-            className="btn btn-primary"
-            style={{ marginTop: "var(--space-lg)", width: "100%" }}
-            onClick={handleNext}
-          >
-            {current + 1 >= questions.length ? "Submit" : "Next"}
-            {current + 1 >= questions.length ? <Send size={18} /> : <ArrowRight size={18} />}
-          </button>
-        )}
-
-        {!revealed && (
-          <button
-            className="btn btn-primary"
-            style={{ marginTop: "var(--space-lg)", width: "100%" }}
-            onClick={handleConfirmAnswer}
-            disabled={!multi && selected.length === 0}
-          >
-            {multi ? "Submit Answer" : "Confirm"}
-            <ArrowRight size={18} />
-          </button>
-        )}
-      </div>
-    </div>
+    <main className="quiz-shell round-shell" data-focus={focus} aria-busy={submitting}>
+      <header className="round-toolbar">
+        <div>{getTopicIcon(topic.name, 32)}{topic.name}</div>
+        <button aria-label="Focus mode" title={focus ? "Exit focus mode" : "Enter focus mode"} aria-pressed={focus} onClick={() => setFocus(!focus)}>
+          {focus ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          <span>Focus mode</span>
+        </button>
+        <button aria-label="Leave quiz" onClick={() => exitDialog.current.showModal()} disabled={submitting}>
+          <X size={19} />
+        </button>
+      </header>
+      <fieldset className="round-body" disabled={submitting}>
+        <Question key={index} question={questions[index]} index={index} count={questions.length}
+          onNext={advance} error={error} submitting={submitting} />
+      </fieldset>
+      {submitting && <p role="status">Submitting your quiz…</p>}
+      <dialog className="round-exit" ref={exitDialog} aria-labelledby="exit-title" aria-describedby="exit-description">
+        <h2 id="exit-title">Leave this quiz?</h2>
+        <p id="exit-description">Your answers won’t be saved. The timer continues while you decide.</p>
+        <form method="dialog">
+          <button className="round-primary">Keep practising</button>
+          <Link to="/quizzes" replace>Leave quiz</Link>
+        </form>
+      </dialog>
+    </main>
   );
 }

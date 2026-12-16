@@ -1,127 +1,80 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowLeft, RotateCcw, History } from "lucide-react";
 import api from "../utils/api";
-import { CheckCircle2, FileText, ListChecks, Target, XCircle } from "lucide-react";
 import { getTopicIcon } from "../utils/topicIcons";
+import { formatTime } from "../utils/algorithms";
 import "../styles/quizShell.css";
+import "./HistoryPage.css";
+
+const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 export default function HistoryPage() {
-  const [attempts, setAttempts] = useState([]);
-  const [loading,  setLoading]  = useState(true);
+  const [attempts, setAttempts] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    api.get("/quiz/history")
-      .then(({ data }) => { setAttempts(data.attempts); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
+    const controller = new AbortController();
+    const { signal } = controller;
+    api.get("/quiz/history", { signal })
+      .then(({ data }) => { if (!signal.aborted) setAttempts(data.attempts); })
+      .catch(() => { if (!signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [retry]);
 
-  if (loading) return <div className="quiz-loading" role="status">Loading…</div>;
-
-  const totalAttempts = attempts.length;
-  const passed        = attempts.filter((a) => a.passed).length;
-  const avgScore      = totalAttempts
-    ? Math.round(attempts.reduce((s, a) => s + a.score, 0) / totalAttempts)
-    : 0;
+  const count = attempts?.length || 0;
+  const average = count ? Math.round(attempts.reduce((sum, a) => sum + a.percentage, 0) / count) : 0;
 
   return (
-    <div className="quiz-shell fade-in" style={{ maxWidth: 760 }}>
-      <h1 style={{ fontSize: "2rem", marginBottom: "0.25rem", display: "flex", alignItems: "center", gap: 10 }}>
-        <ListChecks size={30} />
-        Quiz History
-      </h1>
-      <p style={{ color: "var(--text-2)", marginBottom: "2rem" }}>Your last {totalAttempts} quiz attempts</p>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem", marginBottom: "2rem" }}>
-        {[
-          { label: "Total Attempts", value: totalAttempts },
-          { label: "Passed",         value: passed, color: "var(--success)" },
-          { label: "Avg Score",      value: avgScore, color: "var(--accent-text)" },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="card" style={{ textAlign: "center", padding: "1rem" }}>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: "1.75rem", fontWeight: 700, color: color || "var(--text)" }}>{value}</div>
-            <div style={{ color: "var(--text-2)", fontSize: "0.82rem" }}>{label}</div>
-          </div>
-        ))}
-      </div>
-
-      {attempts.length === 0 ? (
-        <div className="card" style={{ textAlign: "center", padding: "3rem" }}>
-          <span className="quiz-result-icon">
-            <Target size={34} />
-          </span>
-          <h2 style={{ marginBottom: "0.5rem" }}>No attempts yet</h2>
-          <p style={{ color: "var(--text-2)", marginBottom: "1.5rem" }}>Complete your first quiz to see your history here.</p>
-          <Link to="/quizzes" className="quiz-action-btn primary">Browse Topics</Link>
+    <main className="quiz-shell attempt-page">
+      <Link to="/quizzes"><ArrowLeft size={16} /> All topics</Link>
+      <h1 className="quiz-page-title">Attempt history</h1>
+      {failed ? (
+        <div className="attempt-empty" role="alert">
+          <p>Couldn’t load your attempts.</p>
+          <button onClick={() => { setFailed(false); setRetry(retry + 1); }}>Try again</button>
+        </div>
+      ) : !attempts ? <p role="status">Loading attempts…</p> : !count ? (
+        <div className="attempt-empty">
+          <History size={32} />
+          <h2>No attempts yet</h2>
+          <p>Finish a quiz to see your scores here.</p>
+          <Link to="/quizzes">Browse topics</Link>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          {attempts.map((attempt, i) => {
-            const topic   = attempt.topic;
-            const TopicIcon = getTopicIcon(topic?.name);
-            const passColor = attempt.passed ? "var(--success)" : "var(--error)";
-            const date    = new Date(attempt.createdAt).toLocaleDateString("en-US", {
-              day: "numeric", month: "short", year: "numeric",
-              hour: "2-digit", minute: "2-digit",
-            });
-
-            return (
-              <div
-                key={`${attempt.createdAt}-${i}`}
-                className="card fade-in"
-                style={{ animationDelay: `${i * 0.05}s`, padding: "1rem 1.25rem" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                    <span className="quiz-topic-icon" style={{ width: 42, height: 42 }}>
-                      <TopicIcon size={21} />
-                    </span>
-                    <div>
-                      <div style={{ fontWeight: 600, fontFamily: "var(--font-display)" }}>
-                        {topic?.name || "Unknown Topic"}
-                      </div>
-                      <div style={{ fontSize: "0.8rem", color: "var(--text-3)" }}>{date}</div>
-                    </div>
+        <>
+          <p>Showing up to 20 recent attempts, newest first.</p>
+          <dl className="attempt-summary">
+            <div><dt>Attempts</dt><dd>{count}</dd></div>
+            <div><dt>Passed</dt><dd>{attempts.filter(a => a.passed).length}</dd></div>
+            <div><dt>Average</dt><dd>{average}%</dd></div>
+          </dl>
+          <Link to="/quizzes/leaderboard">View your rank</Link>
+          <ol className="attempt-list">
+            {attempts.map(({ topic, createdAt, percentage, score, passed, answerCount, timeTakenSeconds }, i) => {
+              return (
+                <li key={createdAt + i}>
+                  {getTopicIcon(topic?.name)}
+                  <div>
+                    <h2>{topic?.name || "Unavailable topic"}</h2>
+                    <time dateTime={createdAt}>{dateFormat.format(new Date(createdAt))}</time>
+                    <p>{answerCount} {answerCount === 1 ? "question" : "questions"} · {score} pts
+                      {timeTakenSeconds != null && " · " + formatTime(timeTakenSeconds)}</p>
                   </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                    <div style={{ width: 80 }}>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-3)", marginBottom: "3px", textAlign: "right" }}>
-                        {attempt.percentage}%
-                      </div>
-                      <div className="progress-bar">
-                        <div
-                          className="progress-bar-fill"
-                          style={{ width: `${attempt.percentage}%`, background: passColor }}
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{ textAlign: "right" }}>
-                      <div style={{
-                        fontFamily: "var(--font-display)", fontWeight: 700,
-                        fontSize: "1.15rem", color: "var(--accent-text)",
-                      }}>
-                        {attempt.score} pts
-                      </div>
-                      <div style={{ fontSize: "0.78rem", color: passColor, fontWeight: 600 }}>
-                        {attempt.passed ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                        {" "}
-                        {attempt.passed ? "Passed" : "Failed"}
-                      </div>
-                    </div>
+                  <div className="attempt-score">
+                    <strong>{percentage}%</strong>
+                    <span>{passed ? "Passed" : "Below target"}</span>
                   </div>
-                </div>
-                <div style={{ display: "flex", gap: "1.25rem", marginTop: "0.75rem", fontSize: "0.8rem", color: "var(--text-3)", flexWrap: "wrap" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <FileText size={15} />
-                    Questions: <strong style={{ color: "var(--text)" }}>{attempt.answerCount || 0}</strong>
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  {topic?._id && <Link to={`/quizzes/${topic._id}`} state={{ topic }} aria-label={`Retake ${topic.name}`}>
+                    <RotateCcw size={15}/> Retake
+                  </Link>}
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
-    </div>
+    </main>
   );
 }

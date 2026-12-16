@@ -53,7 +53,11 @@ const startQuiz = async (req, res) => {
     }, process.env.JWT_SECRET, { expiresIn: "1h" });
 
     res.json({
-      topic: { id: topic._id, name: topic.name, icon: topic.icon },
+      topic: {
+        id: topic._id, name: topic.name, icon: topic.icon,
+        image: topic.image, description: topic.description,
+        passingScore: topic.passingScore ?? 60,
+      },
       // Keep answer keys and explanations server-side until submission. Only
       // return fields needed to render and navigate the quiz.
       questions: selected.map((question) => ({
@@ -211,7 +215,7 @@ const submitQuiz = async (req, res) => {
 const getHistory = async (req, res) => {
   try {
     const attempts = await QuizAttempt.find({ userId: req.user._id })
-      .populate({ path: "topicId", select: "name icon color -_id" })
+      .populate({ path: "topicId", select: "name icon color" })
       .sort({ createdAt: -1 })
       .limit(20)
       .lean();

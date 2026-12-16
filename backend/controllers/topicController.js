@@ -1,3 +1,5 @@
+const Question = require("../models/Question");
+const QuizAttempt = require("../models/QuizAttempt");
 const Topic = require("../models/Topic");
 const User = require("../models/User");
 const { topologicalSort, getTopicsWithStatus } = require("../algorithms/graph");
@@ -35,6 +37,20 @@ const getTopics = async (req, res) => {
     if (req.user) {
       const user = req.user;
 
+      const ids = orderedTopics.map(topic => topic._id);
+      const [counts, scores] = await Promise.all([
+        Question.aggregate([
+          { $match: { topicId: { $in: ids } } },
+          { $group: { _id: "$topicId", count: { $sum: 1 } } },
+        ]),
+        QuizAttempt.aggregate([
+          { $match: { userId: user._id, topicId: { $in: ids } } },
+          { $group: { _id: "$topicId", best: { $max: "$percentage" } } },
+        ]),
+      ]);
+      const questionCounts = new Map(counts.map(row => [String(row._id), row.count]));
+      const bestPercentages = new Map(scores.map(row => [String(row._id), row.best]));
+
       result = orderedTopics.map(topic => {
         const topicId = topic._id.toString();
         const progress = user.progress.get(topicId);
@@ -50,6 +66,8 @@ const getTopics = async (req, res) => {
           ...topic,
           unlocked,
           completed,
+          questionCount: questionCounts.get(topicId) ?? 0,
+          bestPercentage: bestPercentages.get(topicId) ?? null,
           bestScore: progress?.bestScore || 0,
         };
       });

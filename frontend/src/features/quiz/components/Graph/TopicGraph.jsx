@@ -200,7 +200,7 @@ export default function TopicGraph({ topics, onTopicClick }) {
 
           {layoutTopics.map((topic) => {
             const { _id, name, color, unlocked, completed, position } = topic;
-            const TopicIcon = getTopicIcon(name);
+            const topicIcon = getTopicIcon(name, 27);
 
             return (
               <g
@@ -217,7 +217,7 @@ export default function TopicGraph({ topics, onTopicClick }) {
                 <rect width={NODE_W} height={NODE_H} rx={12} />
                 <foreignObject x={0} y={0} width={NODE_W} height={NODE_H}>
                   <div className="quiz-graph-node-card">
-                    <TopicIcon size={27} strokeWidth={2.2} />
+                    {topicIcon}
                     <div>
                       <div className="quiz-graph-node-title">{name}</div>
                       <div className="quiz-graph-node-subtitle">

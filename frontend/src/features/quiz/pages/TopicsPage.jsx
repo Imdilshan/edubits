@@ -1,175 +1,137 @@
+import { getTopicIcon } from "../utils/topicIcons";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight, BookOpen, CheckCircle2, GraduationCap, Lock, Search, X,
+} from "lucide-react";
 import { QuizLogo } from "../../../components/ToolLogos";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
-import { Layers3, Lock, Unlock, CheckCircle2, GraduationCap, BookOpen } from "lucide-react";
+import { getTopicList, QUESTION_COUNT } from "../utils/topicList";
 import "../styles/quizShell.css";
 import "./TopicsPage.css";
 
+const categories = [
+  { mode: "viva", title: "College Viva", icon: GraduationCap },
+  { mode: "nptel", title: "NPTEL Prep", icon: BookOpen },
+];
+
 export default function TopicsPage() {
   const [topics, setTopics] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeMode, setActiveMode] = useState("viva");
-  const navigate = useNavigate();
-
-  const orderedTopics = useMemo(
-    () => [...topics].sort((a, b) => (a.order ?? 999) - (b.order ?? 999)),
-    [topics]
-  );
-
-  const filteredTopics = useMemo(
-    () => orderedTopics.filter((t) => t.mode === activeMode),
-    [orderedTopics, activeMode]
-  );
-
-  const fetchTopics = useCallback(async () => {
-    try {
-      const { data } = await api.get("/topics");
-      setTopics(data.topics);
-    } catch {
-      console.error("Failed to load topics");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [status, setStatus] = useState("loading");
+  const [mode, setMode] = useState("viva");
+  const [query, setQuery] = useState("");
+  const search = useRef(null);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    fetchTopics();
-  }, [fetchTopics]);
+    const controller = new AbortController();
+    api.get("/topics", { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data.topics)) throw new Error("Invalid topic list");
+      setTopics(data.topics);
+      setStatus("ready");
+    }).catch(() => {
+      if (!controller.signal.aborted) setStatus("error");
+    });
+    return () => controller.abort();
+  }, [retry]);
 
-  const handleStart = (topic) => {
-    if (!topic.unlocked) return;
-    navigate(`/quizzes/${topic._id}`, { state: { topic } });
-  };
-
-  const modeStats = useMemo(() => {
-    const viva = orderedTopics.filter((t) => t.mode === "viva");
-    const nptel = orderedTopics.filter((t) => t.mode === "nptel");
-    return {
-      viva: {
-        total: viva.length,
-        unlocked: viva.filter((t) => t.unlocked).length,
-        completed: viva.filter((t) => t.completed).length,
-      },
-      nptel: {
-        total: nptel.length,
-        unlocked: nptel.filter((t) => t.unlocked).length,
-        completed: nptel.filter((t) => t.completed).length,
-      },
-    };
-  }, [orderedTopics]);
-
-  if (loading) return <div className="quiz-loading" role="status">Loading…</div>;
-
-  const stats = modeStats[activeMode];
+  const { visible, total, unlocked, completed } = getTopicList(topics, mode, query);
+  function clearSearch() {
+    setQuery("");
+    search.current?.focus();
+  }
 
   return (
-    <div className="quiz-shell quiz-topics">
-      <div className="quiz-page-header">
+    <main className="quiz-shell quiz-topics">
+      <header className="qe-heading">
+        <QuizLogo size={50} />
         <div>
-          <h1 className="quiz-page-title">
-            <QuizLogo />
-            QuizEngine
-          </h1>
+          <h1 className="quiz-page-title">QuizEngine</h1>
+          <p>Pick a topic, practise at your level and review your answers.</p>
         </div>
-        <div className="quiz-mode-toggle" role="group" aria-label="Quiz category">
-          <button
-            type="button"
-            aria-pressed={activeMode === "viva"}
-            className={`quiz-mode-btn ${activeMode === "viva" ? "active" : ""}`}
-            onClick={() => setActiveMode("viva")}
-          >
-            <GraduationCap size={17} strokeWidth={1.8} />
-            <span className="mode-label">College Viva</span>
-            <span className="mode-count">{modeStats.viva.total}</span>
+        <Link className="qe-history" to="/quizzes/history">Attempt history</Link>
+      </header>
+      <div className="qe-switch" role="group" aria-label="Quiz category">
+        {categories.map(({ mode: key, title, icon: Icon }) => (
+          <button key={key} aria-pressed={mode === key}
+            onClick={() => { setMode(key); setQuery(""); }}>
+            <Icon size={18} aria-hidden="true" />{title}
           </button>
-
-          <button
-            type="button"
-            aria-pressed={activeMode === "nptel"}
-            className={`quiz-mode-btn ${activeMode === "nptel" ? "active" : ""}`}
-            onClick={() => setActiveMode("nptel")}
-          >
-            <BookOpen size={17} strokeWidth={1.8} />
-            <span className="mode-label">NPTEL Prep</span>
-            <span className="mode-count">{modeStats.nptel.total}</span>
-          </button>
-        </div>
-
-      </div>
-
-      <div className="quiz-stats-grid">
-        {[
-          { label: "Total Topics", value: stats.total, icon: <Layers3 size={21} /> },
-          { label: "Unlocked", value: stats.unlocked, icon: <Unlock size={21} /> },
-          { label: "Completed", value: stats.completed, icon: <CheckCircle2 size={21} /> },
-        ].map(({ label, value, icon }) => (
-          <div key={label} className="quiz-stat-card">
-            <span className="quiz-stat-icon">{icon}</span>
-            <div>
-              <div className="quiz-stat-value">{value}</div>
-              <div className="quiz-stat-label">{label}</div>
-            </div>
-          </div>
         ))}
       </div>
-
-      <div className="quiz-topic-grid">
-        {filteredTopics.length === 0 ? (
-          <div className="quiz-empty-state">
-            <p>No topics available for {activeMode === "viva" ? "College Viva" : "NPTEL Prep"} mode.</p>
-            <p className="hint">Topics will appear here after admin adds them via the dashboard.</p>
+      {status === "loading" && <p className="qe-message" role="status">Loading topics…</p>}
+      {status === "error" && (
+        <div className="qe-message" role="alert">
+          <p>We couldn’t load your topics.</p>
+          <button onClick={() => { setStatus("loading"); setRetry(n => n + 1); }}>Try again</button>
+        </div>
+      )}
+      {status === "ready" && (
+        <>
+          <div className="qe-overview">
+            <div className="qe-progress">
+              <div><strong>{completed} of {total} completed</strong><span>{unlocked} unlocked</span></div>
+              <progress aria-label="Topics completed" max={total || 1} value={completed} />
+            </div>
+            <div className="qe-search">
+              <Search size={18} aria-hidden="true" />
+              <input ref={search} aria-label="Search topics" placeholder="Search topics"
+                value={query} onChange={e => setQuery(e.target.value)}
+                onKeyDown={e => { if (e.key === "Escape") clearSearch(); }} />
+              {query && <button aria-label="Clear search" onClick={clearSearch}><X size={18} /></button>}
+            </div>
           </div>
-        ) : (
-          filteredTopics.map((topic, i) => (
-            <TopicPhotoCard
-              key={topic._id}
-              topic={topic}
-              onStart={handleStart}
-              style={{ animationDelay: `${Math.min(i, 5) * 0.04}s` }}
-            />
-          ))
-        )}
-      </div>
-    </div>
+          <div className="qe-list-heading">
+            <h2>{query.trim() ? "Search results" : "Topics"}</h2>
+            <span role="status">{visible.length} {visible.length === 1 ? "topic" : "topics"}</span>
+          </div>
+          <div className="qe-grid">
+            {visible.map(topic => <TopicCard key={topic._id} topic={topic} />)}
+          </div>
+          {!visible.length && (
+            <div className="qe-message">
+              {total ? <><p>No matching topics in this category.</p><button onClick={clearSearch}>Clear search</button></>
+                : <p>No topics available in this category yet.</p>}
+            </div>
+          )}
+        </>
+      )}
+    </main>
   );
 }
 
-function TopicPhotoCard({ topic, onStart, style }) {
-  const isLocked = !topic.unlocked;
-  const isCompleted = topic.completed;
-
+function TopicCard({ topic }) {
+  const score = topic.bestPercentage;
+  const attempted = score != null || topic.completed || topic.bestScore > 0;
+  const count = topic.questionCount == null ? null : Math.min(QUESTION_COUNT, topic.questionCount);
+  const locked = !topic.unlocked;
+  const available = !locked && count !== 0;
+  const action = attempted ? "Practise again" : "Start quiz";
   return (
-    <article
-      className={`quiz-photo-card ${isLocked ? "locked" : ""} ${isCompleted ? "completed" : ""}`}
-      style={style}
-      onClick={() => !isLocked && onStart(topic)}
-    >
-      <div className="photo-card-image">
-        {topic.image ? (
-          <img src={topic.image} alt={topic.name} loading="lazy" />
-        ) : (
-          <div className="photo-placeholder">
-            <span className="photo-icon">{topic.icon || <BookOpen size={36} />}</span>
-          </div>
-        )}
-        {isLocked && <div className="photo-lock"><Lock size={24} /></div>}
-        {isCompleted && <div className="photo-check"><CheckCircle2 size={24} /></div>}
+    <article className="qe-card">
+      <div className="qe-card-top">
+        <div className="qe-icon">
+          {getTopicIcon(topic.name, 32)}
+        </div>
+        {locked ? <span><Lock size={14} /> Locked</span>
+          : topic.completed && <span className="qe-done"><CheckCircle2 size={15} /> Completed</span>}
       </div>
-      <div className="photo-card-content">
-        <h3 className="photo-card-title">{topic.name}</h3>
-        <p className="photo-card-desc">{topic.description || "No description"}</p>
-        {!isLocked && (
-          <button className="photo-card-start" aria-label={`${isCompleted ? "Retake" : "Start"} ${topic.name} quiz`} onClick={(e) => { e.stopPropagation(); onStart(topic); }}>
-            {isCompleted ? "Retake Quiz" : "Start Quiz"}
-          </button>
-        )}
-        {isLocked && (
-          <div className="photo-card-locked">
-            Complete prerequisites to unlock
-          </div>
-        )}
+      <h3>{topic.name}</h3>
+      {topic.description && <p>{topic.description}</p>}
+      <div className="qe-progress">
+        <div>
+          <span>{count == null ? "Timed quiz" : count + (count === 1 ? " question" : " questions")}</span>
+          <strong>{score != null ? "Best " + Number(score.toFixed(1)) + "%"
+            : attempted ? "Best " + topic.bestScore + " pts" : "Not attempted"}</strong>
+        </div>
+        {score != null && <progress aria-label={topic.name + " best score"} max="100" value={score} />}
       </div>
+      {available ? (
+        <Link to={`/quizzes/${topic._id}`} state={{ topic }} aria-label={action + " · " + topic.name}>
+          {action}<ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      ) : <span className="qe-reason">{locked ? "Complete prerequisites to unlock" : "Questions coming soon"}</span>}
     </article>
   );
 }
