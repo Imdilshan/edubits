@@ -42,7 +42,8 @@
 
 .hp-headline span {
   color: var(--accent-text);
-  font-family: var(--font-serif-italic);
+  font: 600 .92em/1.18 var(--font-sans);
+  letter-spacing: normal;
 }
 
 /* ---------- TOOLS SECTION ---------- */

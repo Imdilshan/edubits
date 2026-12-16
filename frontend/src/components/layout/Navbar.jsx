@@ -10,7 +10,7 @@ import EditProfileModal from "./EditProfileModal";
 import { getTheme, toggleTheme } from "../../utils/theme";
 
 import {
-  LogOut, Pencil, Image, Sun, Moon,
+  PanelsTopLeft, LogOut, Pencil, Image, Sun, Moon,
 } from "lucide-react";
 
 export default function Navbar() {
@@ -136,6 +136,11 @@ export default function Navbar() {
               </div>
 
               <div className="dropdown-divider" />
+              {user?.role === "admin" && (
+                <Link className="dropdown-item" to="/admin" onClick={() => setOpen(false)}>
+                  <PanelsTopLeft size={14} /> Admin panel
+                </Link>
+              )}
 
               <button
                 className="dropdown-item"

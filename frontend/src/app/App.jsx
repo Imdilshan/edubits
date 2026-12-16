@@ -60,7 +60,8 @@ function AppInner() {
                 <Route path=":year/:subject" element={<SubjectPage />} />
               </Route>
 
-              <Route path="/admin-upload" element={<AdminRoute><AdminUpload /></AdminRoute>} />
+              <Route path="/admin-upload" element={<Navigate to="/admin" replace />} />
+              <Route path="/admin" element={<AdminRoute><AdminUpload /></AdminRoute>} />
 
             
 

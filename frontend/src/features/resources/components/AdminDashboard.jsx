@@ -1,7 +1,14 @@
-import { Files, Paperclip, FileJson } from "lucide-react";
+import CalculatorSelect from "../../../components/CalculatorSelect";
+import { Files, Library, FileJson, ShieldCheck, ArrowUpRight, RotateCw, ChevronRight } from "lucide-react";
 import "./adminDashboard.css";
-import { useState, useRef } from "react";
-import {
+import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../../context/authValue";
+import { subjectLabel } from "../yearSubjects";
+import { prepareQuestions } from "./questionImport";
+import api, {
+  fetchResourcesSummary,
+  invalidateResourcesSummary,
   uploadResource,
   uploadPaperPair,
   createPlaylistLink,
@@ -41,9 +48,38 @@ const SUBJECT_OPTIONS = [
   "OOPS Using Java",
 ];
 
+const years = YEAR_OPTIONS.map(value => ({ value, label: value }));
+const resourceTypes = Object.entries(RESOURCE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+const quizModes = [
+  { value: "viva", label: "College Viva" },
+  { value: "nptel", label: "NPTEL Preparation" },
+];
+
+function subjects(year) {
+  return SUBJECT_OPTIONS.map(value => ({ value, label: subjectLabel(year || "2nd Year", value) }));
+}
+
+function AdminSelect({ id, options, value, onChange, ...props }) {
+  return (
+    <CalculatorSelect
+      inputId={id}
+      options={options}
+      value={options.find(option => option.value === value) ?? null}
+      onChange={option => onChange(option?.value ?? "")}
+      {...props}
+    />
+  );
+}
+
 export default function AdminDashboard() {
+  const { user } = useAuth();
+  const [topics, setTopics] = useState(null);
+  const [paperCount, setPaperCount] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [refresh, setRefresh] = useState(0);
   const [activeTab, setActiveTab] = useState("pyqs");
   const [status, setStatus] = useState("idle");
+  const busy = status === "uploading";
   const [progress, setProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -60,6 +96,7 @@ export default function AdminDashboard() {
   // Single file form state
   const [sfFile, setSfFile] = useState(null);
   const [sfResourceType, setSfResourceType] = useState("notes");
+  const resourceRequired = ["notes", "playlist"].includes(sfResourceType);
   const [sfTitle, setSfTitle] = useState("");
   const [sfSubject, setSfSubject] = useState("");
   const [sfYear, setSfYear] = useState("");
@@ -71,6 +108,25 @@ export default function AdminDashboard() {
   const [qjFile, setQjFile] = useState(null);
   const [qjSubject, setQjSubject] = useState("");
   const [qjMode, setQjMode] = useState("viva");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const onError = () => { if (!signal.aborted) setLoadError(true); };
+    fetchResourcesSummary().then(({ years }) => {
+      if (!signal.aborted) setPaperCount(Object.values(years).reduce((sum, n) => sum + n, 0));
+    }).catch(onError);
+    api.get("/topics", { signal }).then(({ data }) => {
+      if (!signal.aborted) setTopics(data.topics);
+    }).catch(onError);
+    return () => controller.abort();
+  }, [refresh]);
+
+  const reload = () => {
+    setLoadError(false);
+    invalidateResourcesSummary();
+    setRefresh(n => n + 1);
+  };
 
   const fileInputRefs = {
     sfFile: useRef(null),
@@ -124,7 +180,9 @@ export default function AdminDashboard() {
       setStatus("success");
       setSuccessMsg(completed === 1 ? "Paper uploaded." : completed + " papers uploaded.");
       resetPapers();
+      reload();
     } catch (err) {
+      if (completed) reload();
       setPapers(papers.slice(completed));
       const reason = err.response?.data?.message || err.response?.data?.error || err.message || "Upload failed.";
       setErrorMsg(papers[completed].file.name + " — " + reason + " Retry the remaining papers.");
@@ -165,7 +223,7 @@ export default function AdminDashboard() {
       setSuccessMsg(`${sfResourceType === "playlist" ? "Playlist added" : "File uploaded"}! ID: ${resource._id}`);
       resetSingleFile();
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || err.message || "Upload failed.");
+      setErrorMsg(err.response?.data?.message || err.response?.data?.error || err.message || "Upload failed.");
       setStatus("error");
     }
   };
@@ -181,89 +239,57 @@ export default function AdminDashboard() {
     setProgress(0);
 
     try {
-      // Read and parse JSON file
-      const text = await qjFile.text();
-      const questions = JSON.parse(text);
-
-      if (!Array.isArray(questions)) {
-        throw new Error("JSON must be an array of question objects");
+      const topic = topics?.find(t => t._id === qjSubject && t.mode === qjMode);
+      const questions = prepareQuestions(JSON.parse(await qjFile.text()), topic?._id);
+      const payload = JSON.stringify({ questions });
+      if (new Blob([payload]).size > 100 * 1024) {
+        throw new Error("Split this question bank into smaller files. Each request must be under 100 KB.");
       }
-
-      // Validate question structure
-      for (const q of questions) {
-        if (!q.text || !q.options || !Array.isArray(q.options) || typeof q.correctAnswer !== "number") {
-          throw new Error("Each question must have text, options array, and correctAnswer index");
-        }
-      }
-
-      // Upload each question via the existing questions API
-      // Note: This uses the questions endpoint, not resources
-      const api = (await import("../../../services/resourceService")).default;
-      const results = [];
-
-      for (const q of questions) {
-        const { data } = await api.post("/questions/bulk", {
-          questions: [{
-            topicId: q.topicId || "", // Will need topic mapping
-            text: q.text,
-            options: q.options,
-            correctAnswer: q.correctAnswer,
-            difficulty: q.difficulty || "medium",
-            explanation: q.explanation || "",
-            tags: q.tags || [],
-            timeLimitSeconds: q.timeLimitSeconds || 30,
-          }],
-        });
-        results.push(data);
-      }
-
+      const { data } = await api.post("/questions/bulk", { questions }, {
+        onUploadProgress: ({ loaded, total }) => { if (total) setProgress(Math.round(loaded / total * 100)); },
+      });
       setStatus("success");
-      setSuccessMsg(`Uploaded ${questions.length} questions for ${qjSubject} (${qjMode})`);
+      setSuccessMsg(`Added ${data.created} questions to ${topic.name}.`);
+      reload();
       resetQuestionJson();
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || err.message || "Upload failed.");
+      setErrorMsg(err.response?.data?.message || err.response?.data?.error || err.message || "Upload failed.");
       setStatus("error");
     }
   };
 
   const renderPyqsTab = () => (
-    <form onSubmit={handlePapersSubmit} style={styles.form}>
-      <fieldset disabled={status === "uploading"} style={{ ...styles.form, border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <legend style={styles.sectionTitle}>Upload PYQs</legend>
-        <p style={styles.helpText}>Choose one or more papers for this subject. Edit each title and attach a solution if available. The server allows 10 upload requests every 15 minutes.</p>
+    <form onSubmit={handlePapersSubmit} className="ad-form">
+      <fieldset disabled={status === "uploading"} className="ad-form">
+        <legend className="ad-sectionTitle">Upload question papers</legend>
+        <p className="ad-helpText">Choose one or more PDFs. You can edit each title and attach an optional solution.</p>
 
-        <label style={styles.label} htmlFor="upload-subject">Subject *</label>
-        <select id="upload-subject"
-          style={styles.input}
+        <label className="ad-label" htmlFor="upload-subject">Subject *</label>
+        <AdminSelect
+          id="upload-subject"
+          options={subjects(ppYear)}
           value={ppSubject}
-          onChange={(e) => setPpSubject(e.target.value)}
-          required
-        >
-          <option value="">Select subject</option>
-          {SUBJECT_OPTIONS.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
+          onChange={setPpSubject}
+          isDisabled={busy}
+          placeholder="Select subject" required
+        />
 
-        <div style={styles.row}>
-          <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-            <label style={styles.label} htmlFor="upload-year">Year *</label>
-            <select id="upload-year"
-              style={styles.input}
+        <div className="ad-row">
+          <div>
+            <label className="ad-label" htmlFor="upload-year">Year *</label>
+            <AdminSelect
+              id="upload-year"
+              options={years}
               value={ppYear}
-              onChange={(e) => setPpYear(e.target.value)}
-              required
-            >
-              <option value="">Select year</option>
-              {YEAR_OPTIONS.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+              onChange={setPpYear}
+              isDisabled={busy}
+              placeholder="Select year" required
+            />
           </div>
-          <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-            <label style={styles.label} htmlFor="upload-semester">Semester</label>
+          <div>
+            <label className="ad-label" htmlFor="upload-semester">Semester</label>
             <input id="upload-semester"
-              style={styles.input}
+              className="ad-input"
               type="number"
               min="1" max="8"
               placeholder="e.g. 3"
@@ -273,8 +299,8 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <label style={styles.label} htmlFor="papers">Question PDFs *</label>
-        <input id="papers" type="file" multiple accept=".pdf,application/pdf" style={styles.fileInput}
+        <label className="ad-label" htmlFor="papers">Question PDFs *</label>
+        <input id="papers" type="file" multiple accept=".pdf,application/pdf" className="ad-fileInput"
           onChange={e => {
             const added = Array.from(e.target.files, file => ({
               id: nextId.current++, file, title: file.name.replace(/\.pdf$/i, "").slice(0, 200),
@@ -285,20 +311,20 @@ export default function AdminDashboard() {
             e.target.value = "";
           }} />
         {papers.map(({ id, file, title, solution }) => (
-          <div key={id} style={styles.fileInputWrapper}>
-            <p style={styles.fileInfo}>{file.name}</p>
-            <label style={styles.label} htmlFor={"title-" + id}>Paper title *</label>
-            <input id={"title-" + id} style={styles.input} value={title} required maxLength={200}
+          <div key={id} className="ad-fileInputWrapper">
+            <p className="ad-fileInfo">{file.name}</p>
+            <label className="ad-label" htmlFor={"title-" + id}>Paper title *</label>
+            <input id={"title-" + id} className="ad-input" value={title} required maxLength={200}
               onChange={e => editPaper(id, { title: e.target.value })} />
-            <label style={styles.label} htmlFor={"solution-" + id}>Solution PDF (optional)</label>
-            <input id={"solution-" + id} type="file" style={styles.fileInput} accept=".pdf,application/pdf"
+            <label className="ad-label" htmlFor={"solution-" + id}>Solution PDF (optional)</label>
+            <input id={"solution-" + id} type="file" className="ad-fileInput" accept=".pdf,application/pdf"
               onChange={e => {
                 editPaper(id, { solution: e.target.files[0] });
                 e.target.value = "";
               }} />
-            {solution && <button type="button" style={styles.btnSecondary}
+            {solution && <button type="button" className="ad-btnSecondary"
               onClick={() => editPaper(id, { solution: null })}>Remove solution · {solution.name}</button>}
-            <button type="button" style={styles.btnSecondary} aria-label={"Remove " + file.name}
+            <button type="button" className="ad-btnSecondary" aria-label={"Remove " + file.name}
               onClick={() => setPapers(papers.filter(p => p.id !== id))}>Remove paper</button>
           </div>
         ))}
@@ -310,16 +336,16 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
-        {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
+        {errorMsg && <p role="alert" className="ad-error">{errorMsg}</p>}
+        {successMsg && <p role="status" className="ad-success">{successMsg}</p>}
 
-        <div style={styles.actions}>
-          <button type="button" style={styles.btnSecondary} onClick={resetPapers}>
+        <div className="ad-actions">
+          <button type="button" className="ad-btnSecondary" onClick={resetPapers}>
             Reset
           </button>
           <button
             type="submit"
-            style={status === "uploading" ? styles.btnDisabled : styles.btnPrimary}
+            className="ad-btnPrimary"
             disabled={status === "uploading"}
           >
             {status === "uploading" ? `Uploading… ${progress}%` : "Upload PYQs"}
@@ -330,23 +356,21 @@ export default function AdminDashboard() {
   );
 
   const renderSingleFileTab = () => (
-    <form onSubmit={handleSingleFileSubmit} style={styles.form}>
-      <h3 style={styles.sectionTitle}>Upload Single Resource</h3>
+    <form onSubmit={handleSingleFileSubmit} className="ad-form">
+      <h2 className="ad-sectionTitle">Add a resource</h2>
 
-      <label style={styles.label} htmlFor="upload-resource-type">Resource Type *</label>
-      <select id="upload-resource-type"
-        style={styles.input}
+      <label className="ad-label" htmlFor="upload-resource-type">Resource Type *</label>
+      <AdminSelect
+        id="upload-resource-type"
+        options={resourceTypes}
         value={sfResourceType}
-        onChange={(e) => setSfResourceType(e.target.value)}
-      >
-        {Object.entries(RESOURCE_TYPE_LABELS).map(([val, label]) => (
-          <option key={val} value={val}>{label}</option>
-        ))}
-      </select>
+        onChange={value => { setSfResourceType(value); setSfFile(null); }}
+        isDisabled={busy}
+      />
 
-      <label style={styles.label} htmlFor="upload-title">Title *</label>
+      <label className="ad-label" htmlFor="upload-title">Title *</label>
       <input id="upload-title"
-        style={styles.input}
+        className="ad-input"
         type="text"
         placeholder="e.g. COA Practice 0"
         value={sfTitle}
@@ -355,46 +379,40 @@ export default function AdminDashboard() {
       />
 
       {sfResourceType === "playlist" && <>
-        <label style={styles.label} htmlFor="upload-youtube-playlist-url">YouTube Playlist URL *</label>
-        <input id="upload-youtube-playlist-url" style={styles.input} type="url" placeholder="https://www.youtube.com/playlist?list=…" value={sfPlaylistUrl} onChange={(e) => setSfPlaylistUrl(e.target.value)} required />
-        <label style={styles.label} htmlFor="upload-description-channel-optional">Description / channel (optional)</label>
-        <input id="upload-description-channel-optional" style={styles.input} type="text" placeholder="e.g. Gate Smashers · Complete unit-wise playlist" value={sfDescription} onChange={(e) => setSfDescription(e.target.value)} />
+        <label className="ad-label" htmlFor="upload-youtube-playlist-url">YouTube Playlist URL *</label>
+        <input id="upload-youtube-playlist-url" className="ad-input" type="url" placeholder="https://www.youtube.com/playlist?list=…" value={sfPlaylistUrl} onChange={(e) => setSfPlaylistUrl(e.target.value)} required />
+        <label className="ad-label" htmlFor="upload-description-channel-optional">Description / channel (optional)</label>
+        <input id="upload-description-channel-optional" className="ad-input" type="text" placeholder="e.g. Gate Smashers · Complete unit-wise playlist" value={sfDescription} onChange={(e) => setSfDescription(e.target.value)} />
       </>}
 
-      {sfResourceType === "notes" && <p style={styles.helpText}>Upload a PDF. It will appear in the selected year and subject under Notes. Cloudinary may require PDF delivery to be enabled in Settings → Security.</p>}
+      {sfResourceType === "notes" && <p className="ad-helpText">Upload a PDF. It will appear in the selected year and subject under Notes.</p>}
 
-      <label style={styles.label} htmlFor="upload-subject">Subject{["notes", "playlist"].includes(sfResourceType) ? " *" : ""}</label>
-      <select id="upload-subject"
-        style={styles.input}
+      <label className="ad-label" htmlFor="resource-subject">Subject{resourceRequired ? " *" : ""}</label>
+      <AdminSelect
+        id="resource-subject"
+        options={subjects(sfYear)}
         value={sfSubject}
-        onChange={(e) => setSfSubject(e.target.value)}
-        required={["notes", "playlist"].includes(sfResourceType)}
-      >
-        <option value="">Select subject{["notes", "playlist"].includes(sfResourceType) ? "" : " (optional)"}</option>
-        {SUBJECT_OPTIONS.map((s) => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
+        onChange={setSfSubject}
+        isDisabled={busy}
+        placeholder="Select subject" required={resourceRequired} isClearable={!resourceRequired}
+      />
 
-      <div style={styles.row}>
-        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-          <label style={styles.label} htmlFor="upload-year">Year{["notes", "playlist"].includes(sfResourceType) ? " *" : ""}</label>
-          <select id="upload-year"
-            style={styles.input}
+      <div className="ad-row">
+        <div>
+          <label className="ad-label" htmlFor="resource-year">Year{resourceRequired ? " *" : ""}</label>
+          <AdminSelect
+            id="resource-year"
+            options={years}
             value={sfYear}
-            onChange={(e) => setSfYear(e.target.value)}
-            required={["notes", "playlist"].includes(sfResourceType)}
-          >
-            <option value="">Select year{["notes", "playlist"].includes(sfResourceType) ? "" : " (optional)"}</option>
-            {YEAR_OPTIONS.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
+            onChange={setSfYear}
+            isDisabled={busy}
+            placeholder="Select year" required={resourceRequired} isClearable={!resourceRequired}
+          />
         </div>
-        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-          <label style={styles.label} htmlFor="upload-semester">Semester</label>
-          <input id="upload-semester"
-            style={styles.input}
+        <div>
+          <label className="ad-label" htmlFor="resource-semester">Semester</label>
+          <input id="resource-semester"
+            className="ad-input"
             type="number"
             min="1" max="8"
             placeholder="e.g. 3"
@@ -405,10 +423,10 @@ export default function AdminDashboard() {
       </div>
 
       {sfResourceType !== "playlist" && <>
-      <label style={styles.label} htmlFor="upload-file">File *</label>
-      <input id="upload-file"
+      <label className="ad-label" htmlFor="upload-file">File *</label>
+      <input key={sfResourceType} id="upload-file"
         ref={fileInputRefs.sfFile}
-        style={styles.fileInput}
+        className="ad-fileInput"
         type="file"
         accept={
           ["notes", "pdf"].includes(sfResourceType)
@@ -419,7 +437,7 @@ export default function AdminDashboard() {
         required
       />
       {sfFile && (
-        <p style={styles.fileInfo}>
+        <p className="ad-fileInfo">
           {sfFile.name} — {(sfFile.size / 1024 / 1024).toFixed(2)} MB
         </p>
       )}
@@ -432,16 +450,16 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
-      {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
+      {errorMsg && <p role="alert" className="ad-error">{errorMsg}</p>}
+      {successMsg && <p role="status" className="ad-success">{successMsg}</p>}
 
-      <div style={styles.actions}>
-        <button type="button" style={styles.btnSecondary} onClick={resetSingleFile}>
+      <div className="ad-actions">
+        <button type="button" className="ad-btnSecondary" onClick={resetSingleFile}>
           Reset
         </button>
         <button
           type="submit"
-          style={status === "uploading" ? styles.btnDisabled : styles.btnPrimary}
+          className="ad-btnPrimary"
           disabled={status === "uploading"}
         >
           {status === "uploading" ? `Uploading… ${progress}%` : "Upload Resource"}
@@ -451,53 +469,49 @@ export default function AdminDashboard() {
   );
 
   const renderQuestionJsonTab = () => (
-    <form onSubmit={handleQuestionJsonSubmit} style={styles.form}>
-      <h3 style={styles.sectionTitle}>Upload Question JSON</h3>
-      <p style={styles.helpText}>
-        Upload a JSON file with an array of question objects. Questions will be added to the quiz database.
+    <form onSubmit={handleQuestionJsonSubmit} className="ad-form">
+      <h2 className="ad-sectionTitle">Import quiz questions</h2>
+      <p className="ad-helpText">
+        Choose a topic and upload a JSON array. Use a zero-based index or an array of indices for correctAnswer. Imports add new questions, so upload each file once.
       </p>
 
-      <label style={styles.label} htmlFor="upload-mode">Mode *</label>
-      <select id="upload-mode"
-        style={styles.input}
+      <label className="ad-label" htmlFor="upload-mode">Mode *</label>
+      <AdminSelect
+        id="upload-mode"
+        options={quizModes}
         value={qjMode}
-        onChange={(e) => setQjMode(e.target.value)}
-      >
-        <option value="viva">College Viva</option>
-        <option value="nptel">NPTEL Preparation</option>
-      </select>
+        onChange={value => { setQjMode(value); setQjSubject(""); }}
+        isDisabled={busy}
+      />
 
-      <label style={styles.label} htmlFor="upload-subject">Subject *</label>
-      <select id="upload-subject"
-        style={styles.input}
+      <label className="ad-label" htmlFor="quiz-topic">Quiz topic *</label>
+      <AdminSelect
+        id="quiz-topic"
+        options={(topics ?? []).filter(t => t.mode === qjMode).map(t => ({ value: t._id, label: t.name }))}
         value={qjSubject}
-        onChange={(e) => setQjSubject(e.target.value)}
-        required
-      >
-        <option value="">Select subject</option>
-        {SUBJECT_OPTIONS.map((s) => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
+        onChange={setQjSubject}
+        isDisabled={busy}
+        placeholder={topics ? "Select topic" : loadError ? "Topics unavailable" : "Loading topics…"} required
+      />
 
-      <label style={styles.label} htmlFor="upload-json-file">JSON File *</label>
+      <label className="ad-label" htmlFor="upload-json-file">JSON File *</label>
       <input id="upload-json-file"
         ref={fileInputRefs.qjFile}
-        style={styles.fileInput}
+        className="ad-fileInput"
         type="file"
         accept="application/json"
         onChange={(e) => setQjFile(e.target.files[0] || null)}
         required
       />
       {qjFile && (
-        <p style={styles.fileInfo}>
+        <p className="ad-fileInfo">
           {qjFile.name} — {(qjFile.size / 1024).toFixed(2)} KB
         </p>
       )}
 
-      <details style={styles.jsonExample}>
+      <details className="ad-jsonExample">
         <summary>Expected JSON format</summary>
-        <pre style={styles.codeBlock}>{`[
+        <pre className="ad-codeBlock">{`[
   {
     "text": "What is a closure?",
     "options": ["A function", "A variable", "A function with its lexical scope", "An object"],
@@ -517,16 +531,16 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {errorMsg && <p role="alert" style={styles.error}>{errorMsg}</p>}
-      {successMsg && <p role="status" style={styles.success}>{successMsg}</p>}
+      {errorMsg && <p role="alert" className="ad-error">{errorMsg}</p>}
+      {successMsg && <p role="status" className="ad-success">{successMsg}</p>}
 
-      <div style={styles.actions}>
-        <button type="button" style={styles.btnSecondary} onClick={resetQuestionJson}>
+      <div className="ad-actions">
+        <button type="button" className="ad-btnSecondary" onClick={resetQuestionJson}>
           Reset
         </button>
         <button
           type="submit"
-          style={status === "uploading" ? styles.btnDisabled : styles.btnPrimary}
+          className="ad-btnPrimary"
           disabled={status === "uploading"}
         >
           {status === "uploading" ? `Uploading… ${progress}%` : "Upload Questions"}
@@ -535,217 +549,66 @@ export default function AdminDashboard() {
     </form>
   );
 
+  const sections = [
+    { id: "pyqs", name: "PYQs", hint: "Papers & solutions", icon: Files, render: renderPyqsTab },
+    { id: "single-file", name: "Resources", hint: "Notes, links & files", icon: Library, render: renderSingleFileTab },
+    { id: "question-json", name: "QuizEngine", hint: "Question banks", icon: FileJson, render: renderQuestionJsonTab },
+  ];
+
+  const questionCount = topics?.every(t => Number.isInteger(t.questionCount))
+    ? topics.reduce((sum, topic) => sum + topic.questionCount, 0) : null;
+
   return (
-    <div className="upload-admin" style={styles.container}>
-      <div style={styles.header}>
-        <h1 style={styles.title}>Admin Dashboard</h1>
-        <p style={styles.subtitle}>Upload and manage resources</p>
+    <main className="upload-admin">
+      <header className="ad-header">
+        <div>
+          <span className="ad-badge"><ShieldCheck size={16} /> Administrator</span>
+          <h1>Admin panel</h1>
+          <p>Signed in as {user.name || user.email}</p>
+        </div>
+        <dl>
+          {[
+            ["Papers", paperCount],
+            ["Quiz topics", topics?.length],
+            ["Questions", questionCount],
+          ].map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value?.toLocaleString("en-IN") ?? "—"}</dd></div>
+          ))}
+        </dl>
+      </header>
+      {loadError && <div className="ad-error" role="alert">
+        Some content couldn’t load. <button type="button" onClick={reload}><RotateCw size={15} /> Retry</button>
+      </div>}
+      <div className="ad-layout">
+        <aside>
+          <div role="group" aria-label="Content type" className="ad-switch">
+            {sections.map(({ id, name, hint, icon: Icon }) => (
+              <button key={id} disabled={busy} aria-pressed={activeTab === id} aria-controls={id}
+                onClick={() => {
+                  setActiveTab(id);
+                  setStatus("idle");
+                  setErrorMsg("");
+                  setSuccessMsg("");
+                }}>
+                <Icon size={22} />
+                <span>{name}<small>{hint}</small></span>
+                <ChevronRight size={16} />
+              </button>
+            ))}
+          </div>
+          <nav aria-label="Student pages">
+            <Link to="/resources">View resources <ArrowUpRight size={16} /></Link>
+            <Link to="/quizzes">View quizzes <ArrowUpRight size={16} /></Link>
+          </nav>
+        </aside>
+        <section className="ad-card" aria-label="Upload content">
+          {sections.map(({ id, render }) => (
+            <fieldset key={id} id={id} hidden={activeTab !== id} disabled={busy}>
+              {render()}
+            </fieldset>
+          ))}
+        </section>
       </div>
-
-      <div style={styles.tabs} role="tablist" aria-label="Upload type">
-        <button
-          disabled={status === "uploading"}
-          role="tab"
-          aria-selected={activeTab === "pyqs"}
-          style={{ ...styles.tab, ...(activeTab === "pyqs" ? styles.tabActive : {}) }}
-          onClick={() => { setActiveTab("pyqs"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
-        >
-          <Files size={17} /> PYQs
-        </button>
-        <button
-          disabled={status === "uploading"}
-          role="tab"
-          aria-selected={activeTab === "single-file"}
-          style={{ ...styles.tab, ...(activeTab === "single-file" ? styles.tabActive : {}) }}
-          onClick={() => { setActiveTab("single-file"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
-        >
-          <Paperclip size={17} /> Single File
-        </button>
-        <button
-          disabled={status === "uploading"}
-          role="tab"
-          aria-selected={activeTab === "question-json"}
-          style={{ ...styles.tab, ...(activeTab === "question-json" ? styles.tabActive : {}) }}
-          onClick={() => { setActiveTab("question-json"); setErrorMsg(""); setSuccessMsg(""); setStatus("idle"); }}
-        >
-          <FileJson size={17} /> Question JSON
-        </button>
-      </div>
-
-      <div style={styles.card} role="tabpanel">
-        {activeTab === "pyqs" && renderPyqsTab()}
-        {activeTab === "single-file" && renderSingleFileTab()}
-        {activeTab === "question-json" && renderQuestionJsonTab()}
-      </div>
-    </div>
+    </main>
   );
 }
-
-const styles = {
-  container: {
-    maxWidth: 860,
-    margin: "0 auto",
-    padding: "24px 16px",
-  },
-  header: {
-    marginBottom: 24,
-  },
-  title: {
-    font: "400 clamp(2.5rem, 6vw, 4rem)/1.05 var(--font-serif)",
-    margin: 0,
-    color: "var(--text)",
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "var(--muted)",
-    margin: "8px 0 0",
-  },
-  tabs: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 16,
-    borderBottom: "1px solid var(--border)",
-    paddingBottom: 8,
-  },
-  tab: {
-    padding: "10px 16px",
-    borderRadius: 8,
-    border: "1px solid var(--border)",
-    background: "var(--surface)",
-    color: "var(--text-secondary)",
-    fontSize: 14,
-    fontWeight: 500,
-    cursor: "pointer",
-    transition: "all 0.15s",
-  },
-  tabActive: {
-    background: "var(--ink)",
-    borderColor: "var(--ink)",
-    color: "var(--paper)",
-  },
-  card: {
-    background: "var(--surface)",
-    border: "1px solid var(--border)",
-    borderRadius: 12,
-    padding: "clamp(1rem, 4vw, 2rem)",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 16,
-  },
-  sectionTitle: {
-    margin: "0 0 4px",
-    fontSize: 18,
-    fontWeight: 600,
-  },
-  helpText: {
-    margin: "0 0 16px",
-    fontSize: 13,
-    color: "var(--muted)",
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: 500,
-    color: "var(--text-secondary)",
-  },
-  input: {
-    padding: "10px 12px",
-    borderRadius: 8,
-    border: "1px solid var(--border)",
-    background: "var(--bg)",
-    color: "var(--text)",
-    fontSize: 14,
-    width: "100%",
-    boxSizing: "border-box",
-  },
-  row: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  fileGroup: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-    gap: 16,
-  },
-  fileInputWrapper: {
-    overflowWrap: "anywhere",
-    padding: 12,
-    border: "1px solid var(--border)",
-    borderRadius: 12,
-    display: "flex",
-    flexDirection: "column",
-    gap: 6,
-  },
-  fileInput: {
-    maxWidth: "100%",
-    fontSize: 13,
-  },
-  fileInfo: {
-    fontSize: 12,
-    color: "var(--muted)",
-    margin: 0,
-  },
-  error: {
-    color: "var(--danger)",
-    fontSize: 13,
-    margin: 0,
-  },
-  success: {
-    color: "var(--success)",
-    fontSize: 13,
-    margin: 0,
-  },
-  actions: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 12,
-    justifyContent: "flex-end",
-    marginTop: 8,
-  },
-  btnPrimary: {
-    padding: "10px 20px",
-    borderRadius: 8,
-    border: "none",
-    background: "var(--ink)",
-    color: "var(--paper)",
-    cursor: "pointer",
-    fontWeight: 600,
-    fontSize: 14,
-  },
-  btnSecondary: {
-    padding: "10px 16px",
-    borderRadius: 8,
-    border: "1px solid var(--border)",
-    background: "transparent",
-    color: "var(--text)",
-    cursor: "pointer",
-    fontWeight: 500,
-    fontSize: 14,
-  },
-  btnDisabled: {
-    padding: "10px 20px",
-    borderRadius: 8,
-    border: "none",
-    background: "var(--surface-3)",
-    color: "var(--muted)",
-    cursor: "not-allowed",
-    fontWeight: 600,
-    fontSize: 14,
-  },
-  jsonExample: {
-    marginTop: 8,
-  },
-  codeBlock: {
-    background: "var(--bg)",
-    border: "1px solid var(--border)",
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 12,
-    overflow: "auto",
-    color: "var(--text-secondary)",
-    whiteSpace: "pre-wrap",
-  },
-};
