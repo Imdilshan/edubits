@@ -53,3 +53,11 @@
   .ed-footer-columns nav { gap: 0; }
   .ed-footer-mark { width: 9rem; bottom: -3rem; }
 }
+
+/* Compact signed-in homepage footer, with room for mobile navigation. */
+.hp-everything .ed-footer { padding-block: clamp(2.025rem, 4.5vw, 4.05rem); }
+.hp-everything .ed-footer-inner h2 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); }
+.hp-everything .ed-footer-columns { margin-block: clamp(1.8rem, 3.15vw, 2.7rem); }
+@media (max-width: 900px) {
+  .hp-everything .ed-footer { padding-block: 1.8rem 7rem; }
+}
