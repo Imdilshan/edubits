@@ -20,20 +20,10 @@ const cybersecurityQ = require("./questions/cybersecurity");
 const MONGO_URI = process.env.MONGO_URI;
 
 async function seed() {
-  if (!MONGO_URI) {
-    throw new Error("MONGO_URI must be set before running the quiz seed.");
-  }
-  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if ((adminEmail || adminPassword) && (!adminEmail || !adminPassword || adminPassword.length < 16)) {
-    throw new Error("Set both SEED_ADMIN_EMAIL and a unique SEED_ADMIN_PASSWORD of at least 16 characters to bootstrap an admin.");
-  }
-
-  await mongoose.connect(MONGO_URI, {
-    serverSelectionTimeoutMS: 5000,
-  });
-
-  console.info("📦 Connected to MongoDB");
+  const checkOnly = process.argv.includes("--check");
+  const questionsOnly = process.argv.includes("--questions-only");
+  const adminEmail = !questionsOnly && process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = !questionsOnly && process.env.SEED_ADMIN_PASSWORD;
 
   const topicData = [
     {
@@ -159,9 +149,6 @@ async function seed() {
     },
   ];
 
-  // Validate all question-to-topic mappings and question documents before
-  // clearing the current quiz data. This prevents a failed seed from leaving
-  // topics with no questions.
   const questionGroups = [
     [htmlQ, "HTML Fundamentals"],
     [cssQ, "CSS Styling"],
@@ -184,48 +171,53 @@ async function seed() {
     throw new Error(`Seed references missing topics: ${missingTopicNames.join(", ")}`);
   }
 
-  const placeholderTopicId = new mongoose.Types.ObjectId();
-  const questionsToValidate = questionGroups.flatMap(([data]) =>
-    data.map((question) => ({
-      ...question,
-      topicId: placeholderTopicId,
-      source: question.source || "manual",
-    }))
-  );
-
-  if (!questionsToValidate.length) {
-    throw new Error("❌ No questions found");
+  // Validate the whole bank before writing. Identical prompts can have different options.
+  const topics = new Map(topicData.map(data => [data.name, new Topic(data)]));
+  const bank = new Map();
+  for (const topic of topics.values()) await topic.validate();
+  for (const [items, name] of questionGroups) {
+    for (const item of items) {
+      const question = new Question({ ...item, topicId: topics.get(name)._id });
+      await question.validate();
+      const { text, options, correctAnswer } = question;
+      if (correctAnswer.some(index => index >= options.length)) {
+        throw new Error("Answer outside the option range in " + name);
+      }
+      const key = JSON.stringify([name, text, options]);
+      const previous = bank.get(key);
+      if (previous && (previous.question.correctAnswer.length !== correctAnswer.length
+        || previous.question.correctAnswer.some(i => !correctAnswer.includes(i)))) {
+        throw new Error("Conflicting answers in " + name);
+      }
+      if (!previous) bank.set(key, { name, question });
+    }
   }
-
-  await Promise.all(
-    questionsToValidate.map((question) => new Question(question).validate())
-  );
-
-  await Question.deleteMany({});
-  await Topic.deleteMany({});
-
-  console.info("🧹 Cleared old topics");
-  console.info("🧹 Cleared old questions");
-
-  const topics = {};
-
-  for (const t of topicData) {
-    const topic = await Topic.create(t);
-    topics[t.name] = topic;
+  if (!bank.size) throw new Error("Empty quiz bank");
+  console.info("Validated", bank.size, "distinct questions across", topics.size, "topics");
+  if (checkOnly) return;
+  if (!MONGO_URI) throw new Error("MONGO_URI is required");
+  if ((adminEmail || adminPassword) && (!adminEmail || !adminPassword || adminPassword.length < 16)) {
+    throw new Error("Invalid seed admin configuration");
   }
-
-  console.info("✅ Topics created");
-
-  const questions = questionGroups.flatMap(([data, topicName]) =>
-    data.map((question) => ({
-      ...question,
-      topicId: topics[topicName]._id,
-      source: question.source || "manual",
-    }))
-  );
-
-  await Question.insertMany(questions);
-  console.info(`✅ ${questions.length} questions inserted`);
+  await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+  for (const [name, topic] of topics) {
+    const saved = await Topic.findOneAndUpdate({ name },
+      { $setOnInsert: topic.toObject() }, { upsert: true, returnDocument: "after", timestamps: false });
+    topics.set(name, saved);
+  }
+  const operations = Array.from(bank.values(), ({ name, question }) => {
+    const topicId = topics.get(name)._id;
+    const { text, options } = question;
+    return { updateOne: {
+      filter: { topicId, text, options: [...options] },
+      update: { $setOnInsert: { ...question.toObject({ virtuals: false }), topicId,
+        createdAt: new Date(), updatedAt: new Date() } },
+      upsert: true, timestamps: false,
+    } };
+  });
+  const result = await Question.bulkWrite(operations);
+  console.info("Added", result.upsertedCount, "questions. Already present:", result.matchedCount);
+  if (questionsOnly) return mongoose.disconnect();
   if (adminEmail || adminPassword) {
     const existingAdmin = await User.findOne({ email: adminEmail });
     if (!existingAdmin) {
@@ -247,7 +239,7 @@ async function seed() {
   await mongoose.disconnect();
 }
 
-seed().catch(() => {
-  console.error("Quiz seed failed");
+seed().catch((error) => {
+  console.error("Quiz seed failed", error.name, error.code || "", error.syscall || "");
   process.exit(1);
 });
