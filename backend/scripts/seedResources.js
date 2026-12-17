@@ -11,9 +11,13 @@ const SUBJECT_VALUES = [
   "Engineering Physics",
   "LTPS",
   "Biology",
+  "Mathematics-II",
+  "Basic Data Structures in C++",
+  "Semiconductor Physics",
   "COA",
   "DBMS",
   "ADSA",
+  "DAA",
   "Java",
   "Software Engineering",
   "Operating System",
@@ -24,7 +28,6 @@ const SUBJECT_VALUES = [
   "Web Development Fundamentals",
   "Business Analytics",
   "Ethical Hacking",
-  "Mathematics-II",
   "OOPS Using Java",
 ];
 
@@ -144,7 +147,7 @@ const PAPER_SOURCES = [
         ],
       },
       {
-        subject: "Probability & Statistics",
+        subject: "DAA",
         papers: [
           { title: "MST 1", paperTag: "MST 1" },
           { title: "MST 2", paperTag: "MST 2" },

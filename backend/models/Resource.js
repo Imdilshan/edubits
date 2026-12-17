@@ -10,6 +10,9 @@ const SUBJECT_VALUES = [
   "Engineering Physics",
   "LTPS",
   "Biology",
+  "Mathematics-II",
+  "Basic Data Structures in C++",
+  "Semiconductor Physics",
   // 2nd Year
   "COA",
   "DBMS",
@@ -18,7 +21,7 @@ const SUBJECT_VALUES = [
   "Software Engineering",
   "Operating System",
   "Machine Learning",
-  "Probability & Statistics",
+  "DAA",
   // 3rd Year
   "PBL_Java",
   "Computer Networks",
@@ -28,7 +31,6 @@ const SUBJECT_VALUES = [
   // 4th Year
   "Ethical Hacking",
   // Playlist subjects (can overlap)
-  "Mathematics-II",
   "OOPS Using Java",
 ];
 

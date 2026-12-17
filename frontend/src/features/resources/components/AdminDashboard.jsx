@@ -31,9 +31,13 @@ const SUBJECT_OPTIONS = [
   "Engineering Physics",
   "LTPS",
   "Biology",
+  "Mathematics-II",
+  "Basic Data Structures in C++",
+  "Semiconductor Physics",
   "COA",
   "DBMS",
   "ADSA",
+  "DAA",
   "Java",
   "Software Engineering",
   "Operating System",
@@ -44,7 +48,6 @@ const SUBJECT_OPTIONS = [
   "Web Development Fundamentals",
   "Business Analytics",
   "Ethical Hacking",
-  "Mathematics-II",
   "OOPS Using Java",
 ];
 
@@ -56,7 +59,7 @@ const quizModes = [
 ];
 
 function subjects(year) {
-  return SUBJECT_OPTIONS.map(value => ({ value, label: subjectLabel(year || "2nd Year", value) }));
+  return SUBJECT_OPTIONS.filter(value => year !== "2nd Year" || value !== "Probability & Statistics").map(value => ({ value, label: subjectLabel(year || "2nd Year", value) }));
 }
 
 function AdminSelect({ id, options, value, onChange, ...props }) {
@@ -281,7 +284,10 @@ export default function AdminDashboard() {
               id="upload-year"
               options={years}
               value={ppYear}
-              onChange={setPpYear}
+              onChange={year => {
+                setPpYear(year);
+                if (year === "2nd Year" && ppSubject === "Probability & Statistics") setPpSubject("");
+              }}
               isDisabled={busy}
               placeholder="Select year" required
             />
@@ -404,7 +410,10 @@ export default function AdminDashboard() {
             id="resource-year"
             options={years}
             value={sfYear}
-            onChange={setSfYear}
+            onChange={year => {
+                setSfYear(year);
+                if (year === "2nd Year" && sfSubject === "Probability & Statistics") setSfSubject("");
+              }}
             isDisabled={busy}
             placeholder="Select year" required={resourceRequired} isClearable={!resourceRequired}
           />

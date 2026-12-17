@@ -1,7 +1,8 @@
 import { ResourcesLogo } from "../../../components/ToolLogos";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Loader2, AlertCircle, ArrowLeft } from "lucide-react";
+import SubjectArt from "../components/SubjectArt";
+import { ArrowUpRight, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { fetchResourcesSummary } from "../../../services/resourceService";
 import { useResourcesProgress } from "../resourcesProgressContext";
 import { getYearSubjects } from "../yearSubjects";
@@ -14,9 +15,12 @@ const SUBJECT_IMAGES = {
   "Engineering Physics": "/images/ep.svg",
   "LTPS": "/images/dsa.svg",
   "Biology": "/images/bio.svg",
+  "Basic Data Structures in C++": "/images/fs.svg",
+  "Semiconductor Physics": "/images/semi.svg",
   "COA": "/images/coa.svg",
   "DBMS": "/images/dbms.svg",
-  "ADSA": "/images/daa.svg",
+  "ADSA": "/images/dsa.svg",
+  "DAA": "/images/daa.svg",
   "Java": "/images/java.svg",
   "Software Engineering": "/images/se.svg",
   "Operating System": "/images/os.svg",
@@ -34,6 +38,7 @@ const SUBJECT_IMAGES = {
 export default function YearPage() {
   const { year } = useParams();
   const decodedYear = decodeURIComponent(year);
+  const useSubjectArt = ["1st Year", "2nd Year", "3rd Year"].includes(decodedYear);
   const [summary, setSummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -78,7 +83,7 @@ export default function YearPage() {
         </Link>
       </header>
 
-      <div className="res-home-grid res-home-grid--subjects">
+      <div className="res-home-grid res-home-grid--subjects" data-illustrated={useSubjectArt}>
         {subjects.map(({ subject, label, total, attempted }, i) => (
           <Link
             key={subject}
@@ -87,9 +92,10 @@ export default function YearPage() {
             style={{ animationDelay: `${i * 0.06}s` }}
           >
             <div className="res-thumb-img-wrap">
-              <img src={SUBJECT_IMAGES[subject] || "/images/daa.svg"} alt={label} className="res-thumb-img" />
+              {useSubjectArt ? <SubjectArt label={label} /> :
+                <img src={SUBJECT_IMAGES[subject] || "/images/daa.svg"} alt="" className="res-thumb-img" />}
             </div>
-            <div className="res-thumb-title">{label}</div>
+            <div className="res-thumb-title">{label}{useSubjectArt && <ArrowUpRight size={17} aria-hidden="true" />}</div>
             <div className="res-thumb-sub">{total ? `${attempted}/${total} attempted` : "No question papers"}</div>
           </Link>
         ))}

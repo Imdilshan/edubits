@@ -41,3 +41,22 @@ test("second year shows Discrete Mathematics fourth and Java seventh with existi
   assert.equal(cards[6].label, "Java");
   assert.equal(cards.length, 8);
 });
+
+test("DAA replaces second-year statistics without affecting third-year uploads", () => {
+  const summary = [{ subject: "Probability & Statistics", count: 2 }, { subject: "DAA", count: 3 }];
+  const cards = getYearSubjects("2nd Year", summary, {});
+  assert.equal(cards.length, 8);
+  assert.equal(cards[7].label, "Design and Analysis of Algorithms (DAA)");
+  assert.equal(cards[7].total, 3);
+  assert.equal(getYearSubjects("3rd Year", summary.slice(0, 1), {}).at(-1).total, 2);
+});
+
+test("first year includes Mathematics-II, C++ data structures and Semiconductor Physics before and after uploads", () => {
+  const names = ["Mathematics-II", "Basic Data Structures in C++", "Semiconductor Physics"];
+  const cards = getYearSubjects("1st Year", [], {});
+  assert.deepEqual(cards.slice(-names.length).map(card => card.label), names);
+  const uploads = names.map(subject => ({ subject, count: 1 }));
+  const updated = getYearSubjects("1st Year", uploads, {});
+  assert.equal(updated.length, cards.length);
+  assert.deepEqual(updated.slice(-names.length).map(card => card.total), [1, 1, 1]);
+});
