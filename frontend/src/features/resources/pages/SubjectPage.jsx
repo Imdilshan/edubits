@@ -16,9 +16,11 @@ import {
   Square,
   ExternalLink,
   Download,
+  Trash2,
   Eye,
 } from "lucide-react";
-import { fetchResources } from "../../../services/resourceService";
+import { useAuth } from "../../../context/authValue";
+import { deleteResource, fetchResources } from "../../../services/resourceService";
 import { useResourcesProgress } from "../resourcesProgressContext";
 import PdfViewer from "../components/PdfViewer";
 import "./Resources.css";
@@ -31,8 +33,54 @@ const TABS = [
 
 const getAttachmentUrl = (url) => url?.replace("/upload/", "/upload/fl_attachment/") || url;
 
+function ManagePapers({ files, onPreview, onRemove }) {
+  const [pending, setPending] = useState(null);
+  const [failure, setFailure] = useState("");
+
+  async function remove(file) {
+    const label = file.variant === "solution" ? "Solution" : "Questions";
+    const details = [file.year, subjectLabel(file.year, file.subject), label, file.title].join(" · ");
+    if (!window.confirm(`Delete this PDF for everyone?\n\n${details}\n\nOnly this file will be removed. Make sure you have a backup. This cannot be undone.`)) return;
+    setPending(file._id);
+    setFailure("");
+    try {
+      await deleteResource(file._id);
+      onRemove(file._id);
+    } catch (error) {
+      setFailure(error.response?.data?.message || "Couldn’t delete this PDF. Refresh the page and check the file before retrying.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <details className="manage-papers">
+      <summary>Manage uploaded PDFs ({files.length})</summary>
+      <p>Preview each file before deleting it. Download a backup from the paper card first.</p>
+      {failure && <p role="alert">{failure}</p>}
+      {files.map(file => (
+        <div className="manage-paper" key={file._id}>
+          <div>
+            <strong>{file.title || "Untitled paper"}</strong>
+            <small>{file.variant === "solution" ? "Solution" : "Questions"}
+              {file.createdAt && " · " + new Date(file.createdAt).toLocaleString("en-IN")}
+            </small>
+          </div>
+          <button type="button" disabled={!file.url || !!pending} onClick={() => onPreview(file)}>
+            <Eye size={16} /> Preview
+          </button>
+          <button type="button" disabled={!!pending} onClick={() => remove(file)}>
+            <Trash2 size={16} /> {pending === file._id ? "Deleting…" : "Delete PDF"}
+          </button>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 export default function SubjectPage() {
   const { year, subject } = useParams();
+  const { user } = useAuth();
   const decodedYear = decodeURIComponent(year);
   const decodedSubject = decodeURIComponent(subject);
   const { progressMap, saveProgress } = useResourcesProgress();
@@ -106,6 +154,10 @@ export default function SubjectPage() {
 
   const renderPyqsTab = () => (
     <div className="resources-tab-content">
+      {user?.role === "admin" && pyqs.length > 0 && (
+        <ManagePapers files={pyqs} onPreview={openViewer}
+          onRemove={id => setPyqs(current => current.filter(file => file._id !== id))} />
+      )}
       {paperPairs.length > 0 ? (
       <div className="paper-pairs-grid">
         {paperPairs.map(({ id, paperKey, questions, solution }) => {
